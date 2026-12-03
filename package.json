@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "packageManager": "pnpm@12.24.0",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "check": "prettier --check . && eslint . && pnpm -r --include-workspace-root exec tsc && knip && vitest run"
   },
