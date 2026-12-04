@@ -6,7 +6,7 @@
   },
   "dependencies": {
     "@finance-tracker/shared": "workspace:*",
-    "@orpc/server": "1.17.0",
+    "@orpc/server": "1.17.3",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },
