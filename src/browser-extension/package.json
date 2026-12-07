@@ -19,7 +19,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@wxt-dev/module-react": "1.2.2",
-    "web-ext": "10.8.0",
+    "web-ext": "10.9.0",
     "wxt": "0.21.5"
   }
 }
