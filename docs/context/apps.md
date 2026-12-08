@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and switches between transfers, and why every screen has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and switches between transfers and transactions without a label, why the Brands tab switches between brands, suggestions and dismissed clusters, and why every screen, the open cluster included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -150,12 +150,15 @@ The table stays a `<table>`, rows keep fixed heights, and no cell wraps.
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-15 in the planning behind the change
+**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, and of 2026-12-08 in the planning behind a transaction's way to its suggestion
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-11-15
+**See:** apps.md#the-brands-tab-switches-between-brands-suggestions-and-dismissed-clusters — 87d8a3d3-7c76-49ea-a3d0-588d89ef9a57 — as of 2026-12-08
+**See:** rules.md#a-transaction-without-a-brand-links-to-the-suggestion-that-holds-it — 9089d5b6-71bc-473b-8a97-fbb80acec5e5 — as of 2026-12-08
 
 The frontend's address holds where the user is: the path names the view and its tab or its selected account or security, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN and `/rules/categories`, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
-Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, and every link to an account's, brand's, category's or rule's transactions.
-Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction and the edit panels stay out of the address.
+On the Brands tab the query holds the open cluster's pattern beside the switch's choice, such as `/rules/brands?show=suggestions&cluster=%5EVISA+ANTHROPIC%24`.
+Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, opening a cluster from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's or cluster's transactions.
+Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction and the edit panels stay out of the address, while the open cluster's panel is in it and closing it goes to the address without it.
 
 **Reason:** the maintainer opens screens in new tabs with Cmd-click and steps back with the browser's controls, and a reload or a bookmark shows the same screen again.
 
@@ -163,17 +166,23 @@ Every link adds a history entry, while typing in a filter replaces the current o
 
 **Reason:** an entry per keystroke would make Back step through letters, and a sidebar link opens the same screen every time.
 
+**Reason:** a transaction's panel links to the cluster that holds it in another view, and the cluster's panel holds no draft, so its address keeps that link a plain link that opens in a new tab, keeps the panel on reload and returns with Back; a transaction's own panel is one click away in its list.
+
 **Rejected alternative:** everything in the query, which spares nginx a fallback but makes `account` a selection in one view and a filter in another; everything after a `#`; accounts by bank and name, which a rename breaks.
 
 **Rejected alternative:** one history entry per filter edit, so that Back undoes a filter, at the cost of the input tracking whether it already added one.
 
 **Rejected alternative:** the open transaction and the edit panels in the address, whose unsaved drafts no link brings back.
 
+**Rejected alternative:** handing the open cluster over through the Navigation API's state from a button, which leaves the address as it was but makes it the one move between screens that is no link, without Cmd-click, and loses the panel on reload; no link from a transaction to its cluster, which leaves the user to find its row among about 200 suggestions.
+
 **Rejected alternative:** sidebar links that follow the last tab used, as the Transactions tab did before, which keeps tab state outside the address.
 
 **Consequence:** nginx answers every path outside `/rpc/` and `/logos/` that names no file with `index.html`.
 
 **Consequence:** Back does not undo a filter, and coming back through the sidebar opens the cash tab without filters.
+
+**Consequence:** every cluster opened and closed in the Brands tab adds a history entry, as selecting and deselecting an account does.
 
 ## The browser's Navigation API follows the links
 
@@ -233,20 +242,62 @@ Every transfer side's Account cell reads "From → To", such as `Spending → ET
 
 **Consequence:** the footer counts a merged transfer once, against all rows of the tab with every transfer merged.
 
-## The Transactions view switches between transfers and shows a mark's partner faint
+## The Transactions view switches between transfers and gaps, and shows a mark's partner faint
 
 **Id:** bc1aa17c-6867-4cc6-9e8d-822c4e25382b
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer choices of 2026-11-16 from a clickable mockup of layout alternatives, and the review of the mock mode
+**Source:** maintainer choices of 2026-11-16 from a clickable mockup of layout alternatives, and the review of the mock mode; the gaps decided on a mockup on 2026-11-18 and in a planning dialogue on 2026-12-07
 **See:** transactions.md#unpaired-transactions-that-look-like-part-of-a-transfer-are-marked — 07371f0e-6503-4e45-9f6e-b7e645c1a2c8 — as of 2026-11-16
 
-A switch at the right of the Cash and Depot tabs shows all rows, only transfers, only probable transfers or no transfers, kept in the view's address like the column filters.
+A switch at the right of the Cash and Depot tabs shows all rows, only transfers, only probable transfers or no transfers, and on the Cash tab also the transactions without a brand or without a category; the choice is kept in the view's address as `show`, like the column filters.
+"No brand" and "No category" list no side of a transfer, which never carries a label, and do list a transaction marked "probably a transfer".
 A marked transaction's Account cell shows the suggested partner's account, or the named bank with a question mark, faint behind a dashed amber arrow, with the reason as its tooltip; the side panel states a transfer's proof and holds the corrections.
 
 **Reason:** the maintainer asked for a filter that shows only transfers or hides them, and chose these from the mockup's alternatives.
 
+**Reason:** users find what still lacks a label by scanning for a missing brand or category, which took knowing the pattern `^$` on a column and listed the sides of transfers too.
+
+**Reason:** a depot transaction never carries a brand or a category, so the Depot tab offers only the choices that mean something there.
+
+**Reason:** the address names the switch's choice `show` since it chooses gaps as well as transfers.
+
 **Rejected alternative:** three chips above the table for the transfer filter.
 
 **Rejected alternative:** an amber icon after the account name as the mark.
+
+**Rejected alternative:** a second switch for the gaps beside the transfer switch, which combines both but puts two controls into the header; finding the gaps only through the pattern `^$`.
+
+**Rejected alternative:** the gap choices on the Depot tab too, greyed there with a tooltip, which keeps the switch in place but adds a disabled look the app has nowhere else, or active there, where they list exactly what "No transfers" lists.
+
+**Rejected alternative:** keeping the parameter `transfers` with the values `no-brand` and `no-category`, which keeps older addresses working but names a gap a transfer choice.
+
+**Consequence:** the switch is shorter on the Depot tab, so its choices move to the right when the user changes tabs, and an address saved with `?transfers=` opens all rows.
+
+**Consequence:** a bank debit to PayPal marked "probably a transfer" stands among the gaps until the next upload of PayPal's report pairs it.
+
+## The Brands tab switches between brands, suggestions and dismissed clusters
+
+**Id:** 87d8a3d3-7c76-49ea-a3d0-588d89ef9a57
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-07 on the mockup of the Brands tab's suggestions and in the planning dialogues behind it and behind dismissing them
+**See:** apps.md#the-transactions-view-switches-between-transfers-and-gaps-and-shows-a-marks-partner-faint — bc1aa17c-6867-4cc6-9e8d-822c4e25382b — as of 2026-12-07
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-07
+**See:** rules.md#suggestions-are-counterparty-spellings-formed-in-the-frontend — f4d34471-f439-485b-98bd-a049d840753d — as of 2026-12-07
+**See:** rules.md#a-dismissed-suggestion-is-a-stored-counterparty-pattern — c0496978-a0ba-4e28-b092-7e3f131d249d — as of 2026-12-08
+
+The Brands tab has a switch beside "New brand" with "Brands", the brands with their rules, "Suggestions" and "Dismissed", each shown alone and in its own columns; the tab opens on "Brands", and the choice is kept in the address as `show`, such as `/rules/brands?show=suggestions` or `?show=dismissed`.
+It is the Transactions view's switch, one shared component and look.
+
+**Reason:** the maintainer wants only real brands with real rules, or only suggestions, or only dismissed clusters at a time, and no view of all together.
+
+**Reason:** one name in the address and the code for what a switch chooses, in both views.
+
+**Rejected alternative:** one list with brands, suggestions and dismissed clusters under headings, drawn first in the mockup; a choice "All".
+
+**Rejected alternative:** a path of its own, such as `/rules/brands/suggestions`, a third level of tabs for what looks and works like the Transactions view's switch.
+
+**Rejected alternative:** a tab "Suggestions" beside Brands and Categories, which the maintainer moved into the Brands tab once suggestions led to brands only.

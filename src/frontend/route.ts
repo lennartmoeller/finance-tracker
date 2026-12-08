@@ -3,9 +3,19 @@ import { accountType, type Account } from "@finance-tracker/shared/contract";
 
 export type Sort = { column: string; descending: boolean };
 
-const transferFilters = ["only", "probable", "none"] as const;
+const shows = [
+  "transfers",
+  "probable",
+  "no-transfers",
+  "no-brand",
+  "no-category",
+] as const;
 
-export type TransferFilter = (typeof transferFilters)[number];
+export type Show = (typeof shows)[number];
+
+const clusterShows = ["suggestions", "dismissed"] as const;
+
+type ClusterShow = (typeof clusterShows)[number];
 
 export type Route =
   | { view: "overview" }
@@ -14,18 +24,23 @@ export type Route =
       tab: Account["type"];
       filters: Record<string, string>;
       sort: Sort | null;
-      transfers: TransferFilter | null;
+      show: Show | null;
     }
   | { view: "accounts"; accountId: number | null }
   | { view: "securities"; isin: string | null }
-  | { view: "rules"; tab: "brands" | "categories" }
+  | {
+      view: "rules";
+      tab: "brands" | "categories";
+      show: ClusterShow | null;
+      cluster: string | null;
+    }
   | { view: "settings" };
 
 export function parseRoute({ pathname, searchParams }: URL): Route {
   const [, view, item = ""] = pathname.split("/");
   switch (view) {
     case "transactions": {
-      const { sort, transfers, ...filters } = Object.fromEntries(
+      const { sort, show, ...filters } = Object.fromEntries(
         [...searchParams].filter(([, value]) => value),
       );
       return {
@@ -35,16 +50,26 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
         sort: sort
           ? { column: sort.replace(/^-/, ""), descending: sort.startsWith("-") }
           : null,
-        transfers:
-          transferFilters.find((filter) => filter === transfers) ?? null,
+        show: shows.find((value) => value === show) ?? null,
       };
     }
     case "accounts":
       return { view, accountId: /^\d+$/.test(item) ? Number(item) : null };
     case "securities":
       return { view, isin: item || null };
-    case "rules":
-      return { view, tab: item === "categories" ? item : "brands" };
+    case "rules": {
+      const show =
+        clusterShows.find((value) => value === searchParams.get("show")) ??
+        null;
+      return item === "categories"
+        ? { view, tab: item, show: null, cluster: null }
+        : {
+            view,
+            tab: "brands",
+            show,
+            cluster: (show && searchParams.get("cluster")) || null,
+          };
+    }
     case "settings":
       return { view };
     default:
@@ -65,15 +90,19 @@ export function href(route: Route): string {
           "sort",
           `${route.sort.descending ? "-" : ""}${route.sort.column}`,
         );
-      if (route.transfers) query.set("transfers", route.transfers);
+      if (route.show) query.set("show", route.show);
       return `/transactions/${route.tab}${query.size ? `?${query.toString()}` : ""}`;
     }
     case "accounts":
       return `/accounts${route.accountId === null ? "" : `/${String(route.accountId)}`}`;
     case "securities":
       return `/securities${route.isin === null ? "" : `/${route.isin}`}`;
-    case "rules":
-      return `/rules/${route.tab}`;
+    case "rules": {
+      const query = new URLSearchParams();
+      if (route.show) query.set("show", route.show);
+      if (route.cluster) query.set("cluster", route.cluster);
+      return `/rules/${route.tab}${query.size ? `?${query.toString()}` : ""}`;
+    }
     case "settings":
       return "/settings";
   }

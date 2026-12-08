@@ -14,6 +14,7 @@ import type {
   Account,
   Brand,
   Category,
+  DismissedCluster,
   Price,
   Settings as InstallationSettings,
   Transaction,
@@ -32,12 +33,19 @@ export type Data = {
   prices: Price[];
   brands: Brand[];
   categories: Category[];
+  dismissedClusters: DismissedCluster[];
   settings: InstallationSettings;
 };
 
 export type Api = Pick<
   ApiClient,
-  "account" | "brand" | "category" | "settings" | "sync" | "transfer"
+  | "account"
+  | "brand"
+  | "category"
+  | "dismissedCluster"
+  | "settings"
+  | "sync"
+  | "transfer"
 >;
 
 export type Change = <T>(call: (api: Api) => Promise<T>) => Promise<T>;
@@ -54,7 +62,7 @@ const views: View[] = [
       tab: "cash",
       filters: {},
       sort: null,
-      transfers: null,
+      show: null,
     },
     name: "Transactions",
     Icon: ArrowRightLeft,
@@ -69,7 +77,11 @@ const views: View[] = [
     name: "Securities",
     Icon: ChartLine,
   },
-  { route: { view: "rules", tab: "brands" }, name: "Rules", Icon: ListFilter },
+  {
+    route: { view: "rules", tab: "brands", show: null, cluster: null },
+    name: "Rules",
+    Icon: ListFilter,
+  },
 ];
 
 const settingsView: View = {
@@ -151,7 +163,7 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
           <Rules
             key={route.tab}
             loading={loading}
-            tab={route.tab}
+            route={route}
             onChange={change}
           />
         ) : (

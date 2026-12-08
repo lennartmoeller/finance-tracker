@@ -36,7 +36,7 @@
   background: var(--hover);
 }
 
-.owner:has([aria-pressed="true"]) {
+.owner:has([aria-pressed="true"], [aria-current="true"]) {
   background: var(--selected);
 }
 
@@ -58,37 +58,11 @@
   min-width: 0;
 }
 
-.rule-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.rule-chip i {
-  color: var(--muted);
-  font-style: normal;
-}
-
-.rule-chip .and {
-  color: var(--faint);
-}
-
-.rule-chip .logo {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  font-size: 8px;
-}
-
-.rule-chip code {
-  font-family: ui-monospace, Menlo, monospace;
+.cluster {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .owner-count {
@@ -154,4 +128,27 @@
 .rule-matches a:hover {
   color: var(--text);
   text-decoration: underline;
+}
+
+.brand-options {
+  display: grid;
+  margin: 6px -8px 10px;
+}
+
+.brand-options button {
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.brand-options button:hover {
+  background: var(--hover);
+}
+
+.brand-options p {
+  margin: 4px 8px 0;
 }

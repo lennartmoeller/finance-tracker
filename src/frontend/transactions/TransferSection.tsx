@@ -98,7 +98,7 @@ export function TransferSection({
     body: ReactNode,
     actions: ReactNode[],
   ) => (
-    <section className="transfer-section">
+    <section className="panel-section">
       {heading && (
         <h3
           className={row.probableTransfer && !choosing ? "probable" : undefined}
@@ -108,7 +108,7 @@ export function TransferSection({
       )}
       {text && <p>{text}</p>}
       {body}
-      <div className="transfer-actions">{actions}</div>
+      <div className="panel-actions">{actions}</div>
       {error && <p className="field-message invalid">{error}</p>}
     </section>
   );

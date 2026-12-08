@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import type {
   Brand,
-  Rule,
   RuleInput,
   Transaction,
 } from "@finance-tracker/shared/contract";
@@ -10,8 +9,8 @@ import { EditPanel, type Removal } from "../EditPanel.tsx";
 import { formatCount } from "../format.ts";
 import { exactly } from "../pattern.ts";
 import { PatternInput } from "../PatternInput.tsx";
-import { href } from "../route.ts";
 import { ruleMatcher } from "../rule-matcher.ts";
+import { transactionsHref } from "../TransactionsLink.tsx";
 import { byName } from "./RuleList.tsx";
 
 type Options = [value: string, label: string][];
@@ -30,7 +29,7 @@ type Draft = {
   descriptionPattern: string;
 };
 
-const draftOf = ({ id, ...rule }: Rule): Draft => ({
+const draftOf = ({ id, ...rule }: RuleInput): Draft => ({
   id,
   requiredBrandId: String(rule.requiredBrandId ?? ""),
   counterpartyPattern: rule.counterpartyPattern ?? "",
@@ -78,15 +77,7 @@ function Matches({
     }),
   };
   return (
-    <a
-      href={href({
-        view: "transactions",
-        tab: "cash",
-        filters,
-        sort: null,
-        transfers: null,
-      })}
-    >
+    <a href={transactionsHref(filters)}>
       Matches {formatCount(count)}{" "}
       {count === 1 ? "transaction" : "transactions"}
     </a>
@@ -163,7 +154,7 @@ export function OwnerForm<Name extends string>({
   subtitle: ReactNode;
   fields: Field<Name>[];
   initial: Record<Name, string>;
-  rules: Rule[] | undefined;
+  rules: RuleInput[] | undefined;
   brands?: Brand[];
   transactions: Transaction[];
   onSave: (

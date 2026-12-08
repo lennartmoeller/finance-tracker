@@ -37,6 +37,7 @@ export const brandKind: Kind<Brand> = {
 
 function BrandPanel({
   owner: brand,
+  rules,
   data,
   onChange,
   onClose,
@@ -52,7 +53,7 @@ function BrandPanel({
         { name: "domain", label: "Domain", placeholder: "lidl.de" },
       ]}
       initial={{ name: brand?.name ?? "", domain: brand?.domain ?? "" }}
-      rules={brand?.rules ?? []}
+      rules={rules}
       onSave={(values, rules) =>
         onChange((api) =>
           brand

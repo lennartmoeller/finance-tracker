@@ -1,16 +1,16 @@
-import { Fragment, type ReactNode } from "react";
-import type { Brand, Rule } from "@finance-tracker/shared/contract";
+import type { ReactNode } from "react";
+import type { Rule, RuleInput } from "@finance-tracker/shared/contract";
 import type { Change, Data } from "../App.tsx";
 import { byId } from "../by-id.ts";
 import { formatCount } from "../format.ts";
-import { Logo } from "../Logo.tsx";
-import { PatternText } from "../PatternInput.tsx";
+import { RuleChip } from "../RuleChip.tsx";
 import { TransactionsLink } from "../TransactionsLink.tsx";
 
 type Owner = { id: number; name: string; rules: Rule[] };
 
 export type OwnerPanelProps<O extends Owner> = {
   owner: O | undefined;
+  rules: RuleInput[];
   data: Data;
   onChange: Change;
   onClose: () => void;
@@ -29,51 +29,7 @@ export type Kind<O extends Owner> = {
 export const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name);
 
-function RuleChip({
-  rule,
-  brands,
-}: {
-  rule: Rule;
-  brands: Map<number | null, Brand>;
-}) {
-  const brand = brands.get(rule.requiredBrandId);
-  const conditions = [
-    brand && (
-      <>
-        <Logo src={brand.logo} name={brand.name} />
-        {brand.name}
-      </>
-    ),
-    rule.counterpartyPattern !== null && (
-      <>
-        <i>counterparty</i>{" "}
-        <code>
-          <PatternText value={rule.counterpartyPattern} />
-        </code>
-      </>
-    ),
-    rule.descriptionPattern !== null && (
-      <>
-        <i>description</i>{" "}
-        <code>
-          <PatternText value={rule.descriptionPattern} />
-        </code>
-      </>
-    ),
-  ].filter(Boolean);
-  return (
-    <span className="rule-chip">
-      {conditions.map((condition, index) => (
-        <Fragment key={index}>
-          {index > 0 && <span className="and">·</span>}
-          {condition}
-        </Fragment>
-      ))}
-    </span>
-  );
-}
-
-export type Editing = { id?: number } | undefined;
+export type Editing = { id?: number; rules?: RuleInput[] } | undefined;
 
 export function RuleList<O extends Owner>({
   kind,
@@ -81,12 +37,14 @@ export function RuleList<O extends Owner>({
   editing,
   onEdit,
   onChange,
+  children,
 }: {
   kind: Kind<O>;
   data: Data;
   editing: Editing;
   onEdit: (editing: Editing) => void;
   onChange: Change;
+  children?: ReactNode;
 }) {
   const brands = byId(data.brands);
   const counts = kind.counts(data);
@@ -95,42 +53,44 @@ export function RuleList<O extends Owner>({
 
   return (
     <>
-      {rows.length ? (
-        <div className="scroll">
-          {rows.map(([owner, depth, folder]) => (
-            <div key={owner.id} className={folder ? "owner folder" : "owner"}>
-              <button
-                className="owner-name stretched"
-                style={{ paddingLeft: depth * 20 }}
-                aria-pressed={owner === edited}
-                onClick={() => {
-                  onEdit({ id: owner.id });
-                }}
-              >
-                <span>{kind.name(owner)}</span>
-              </button>
-              <span className="rule-chips">
-                {owner.rules.map((rule) => (
-                  <RuleChip key={rule.id} rule={rule} brands={brands} />
-                ))}
-              </span>
-              <span className="owner-count">
-                {formatCount(counts.get(owner.id) ?? 0)}
-              </span>
-              <TransactionsLink
-                filters={kind.filters(owner, data)}
-                className="icon-button"
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        kind.intro
-      )}
+      {children ||
+        (rows.length ? (
+          <div className="scroll">
+            {rows.map(([owner, depth, folder]) => (
+              <div key={owner.id} className={folder ? "owner folder" : "owner"}>
+                <button
+                  className="owner-name stretched"
+                  style={{ paddingLeft: depth * 20 }}
+                  aria-pressed={owner === edited}
+                  onClick={() => {
+                    onEdit({ id: owner.id });
+                  }}
+                >
+                  <span>{kind.name(owner)}</span>
+                </button>
+                <span className="rule-chips">
+                  {owner.rules.map((rule) => (
+                    <RuleChip key={rule.id} rule={rule} brands={brands} />
+                  ))}
+                </span>
+                <span className="owner-count">
+                  {formatCount(counts.get(owner.id) ?? 0)}
+                </span>
+                <TransactionsLink
+                  filters={kind.filters(owner, data)}
+                  className="icon-button"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          kind.intro
+        ))}
       {editing && (
         <kind.OwnerPanel
           key={edited?.id ?? "new"}
           owner={edited}
+          rules={edited?.rules ?? editing.rules ?? []}
           data={data}
           onChange={onChange}
           onClose={() => {

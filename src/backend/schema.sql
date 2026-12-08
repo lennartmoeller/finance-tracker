@@ -122,6 +122,13 @@ create table rules (
   constraint rules_description_pattern_valid check (not ('' ~* description_pattern))
 );
 
+create table dismissed_clusters (
+  counterparty_pattern text not null,
+  constraint dismissed_clusters_counterparty_pattern_valid check (not ('' ~* counterparty_pattern))
+);
+
+create unique index dismissed_clusters_counterparty_pattern_key on dismissed_clusters (lower(counterparty_pattern));
+
 create table logos (
   id integer primary key generated always as identity,
   domain text unique references brands (domain) on delete cascade,

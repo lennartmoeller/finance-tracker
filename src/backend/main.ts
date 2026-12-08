@@ -20,6 +20,11 @@ import {
   removeCategory,
   updateCategory,
 } from "./categories.ts";
+import {
+  createDismissedCluster,
+  listDismissedClusters,
+  removeDismissedCluster,
+} from "./dismissed-clusters.ts";
 import { fetchMissingLogos, logoIdOf, storedLogo } from "./logos.ts";
 import { fillPrices, listPrices } from "./prices.ts";
 import { readSettings, updateSettings } from "./settings.ts";
@@ -99,6 +104,15 @@ const handler = new RPCHandler(
       ),
       remove: os.category.remove.handler(({ input }) =>
         removeCategory(db, input),
+      ),
+    },
+    dismissedCluster: {
+      list: os.dismissedCluster.list.handler(() => listDismissedClusters(db)),
+      create: os.dismissedCluster.create.handler(({ input }) =>
+        createDismissedCluster(db, input),
+      ),
+      remove: os.dismissedCluster.remove.handler(({ input }) =>
+        removeDismissedCluster(db, input),
       ),
     },
     price: {
