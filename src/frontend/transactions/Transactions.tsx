@@ -27,6 +27,7 @@ import type { Change, Data, Loading } from "../App.tsx";
 import { bankLogo } from "../banks.ts";
 import { byId } from "../by-id.ts";
 import { categoryPath } from "../category-path.ts";
+import { fromStart } from "../figures.ts";
 import {
   capitalized,
   formatAmount,
@@ -43,13 +44,15 @@ import { Loaded, SkeletonRows } from "../Loaded.tsx";
 import { Logo } from "../Logo.tsx";
 import { pattern } from "../pattern.ts";
 import { PatternInput } from "../PatternInput.tsx";
-import { href, type Route, type Sort, type TransferFilter } from "../route.ts";
+import { href, type Route, type Show, type Sort } from "../route.ts";
+import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
 import {
   TransactionPanel,
   type Field,
   type PanelSide,
 } from "./TransactionPanel.tsx";
+import { SuggestionsSection } from "./SuggestionsSection.tsx";
 import { probableText, TransferSection } from "./TransferSection.tsx";
 import "./transactions.css";
 
@@ -302,21 +305,29 @@ const depotKind: Kind<DepotTransaction> = {
 type TransactionsRoute = Extract<Route, { view: "transactions" }>;
 
 const tabHref = (tab: Account["type"]) =>
-  href({ view: "transactions", tab, filters: {}, sort: null, transfers: null });
+  href({ view: "transactions", tab, filters: {}, sort: null, show: null });
 
-const transferChoices: [TransferFilter | null, string][] = [
+const transferChoices: [Show | null, string][] = [
   [null, "All"],
-  ["only", "Transfers"],
+  ["transfers", "Transfers"],
   ["probable", "Probable"],
-  ["none", "No transfers"],
+  ["no-transfers", "No transfers"],
 ];
 
-const shownBy = (transfers: TransferFilter | null) => (row: Row) =>
-  transfers === null ||
-  (transfers === "only"
+const gapChoices: [Show, string][] = [
+  ["no-brand", "No brand"],
+  ["no-category", "No category"],
+];
+
+const shownBy = (show: Show | null) => (row: Row) =>
+  show === null ||
+  (show === "transfers"
     ? row.partner !== undefined
     : row.partner === undefined &&
-      (transfers === "none" || row.probableTransfer !== null));
+      (show === "no-transfers" ||
+        (show === "probable" && row.probableTransfer !== null) ||
+        (show === "no-brand" && row.brand === undefined) ||
+        (show === "no-category" && row.category === undefined)));
 
 export function Transactions({
   loading,
@@ -338,17 +349,13 @@ export function Transactions({
           ])}
           value={tabHref(route.tab)}
         />
-        <nav className="transfer-switch" aria-label="Transfers">
-          {transferChoices.map(([transfers, label]) => (
-            <a
-              key={label}
-              href={href({ ...route, transfers })}
-              aria-current={route.transfers === transfers || undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        <ShowSwitch
+          choices={[
+            ...transferChoices,
+            ...(route.tab === "cash" ? gapChoices : []),
+          ].map(([show, label]) => [href({ ...route, show }), label])}
+          value={href(route)}
+        />
       </header>
       <div className="content">
         <Loaded loading={loading} skeleton={<SkeletonRows count={14} />}>
@@ -438,7 +445,7 @@ function TransactionList<P extends Part>({
       searched: [...sides.values()].flatMap(({ row: side }) => {
         const shown = kind.shown(side);
         const start = data.settings.transactionsStart;
-        if (!shown || (start !== null && shown.part.date < start)) return [];
+        if (!shown || !fromStart(start, shown.part.date)) return [];
         const row: Row<P> = { ...side, ...shown };
         return [{ row, texts: columns.map(({ text }) => text(row) ?? "") }];
       }),
@@ -468,7 +475,7 @@ function TransactionList<P extends Part>({
       : sortOf(name)?.descending
         ? null
         : { column: paramOf(name), descending: true };
-  const shown = shownBy(route.transfers);
+  const shown = shownBy(route.show);
   const matching = searched.filter(
     ({ row, texts }) =>
       shown(row) &&
@@ -674,6 +681,13 @@ function TransactionList<P extends Part>({
             />
           }
           sides={panelSides(kind, selected)}
+          suggestions={
+            selected.cash &&
+            !selected.brand &&
+            selected.transferPartnerId === null && (
+              <SuggestionsSection id={selected.id} data={data} />
+            )
+          }
           onClose={() => {
             setSelectedId(null);
           }}

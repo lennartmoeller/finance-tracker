@@ -16,19 +16,26 @@ test("every screen comes back from its address", () => {
         description: "zinsen|interest & more",
       },
       sort: { column: "amount", descending: true },
-      transfers: "probable",
+      show: "probable",
     },
     {
       view: "transactions",
       tab: "cash",
       filters: {},
       sort: null,
-      transfers: null,
+      show: "no-brand",
     },
     { view: "accounts", accountId: 3 },
     { view: "accounts", accountId: null },
     { view: "securities", isin: "IE00B4L5Y983" },
-    { view: "rules", tab: "categories" },
+    { view: "rules", tab: "categories", show: null, cluster: null },
+    { view: "rules", tab: "brands", show: "suggestions", cluster: null },
+    {
+      view: "rules",
+      tab: "brands",
+      show: "dismissed",
+      cluster: "^WUCHERPFENNIG 29 SAGT DANKE//HANNOVER/DE$",
+    },
     { view: "settings" },
   ];
   for (const route of routes) expect(parsed(href(route))).toEqual(route);
@@ -36,12 +43,18 @@ test("every screen comes back from its address", () => {
 
 test("an address naming nothing known opens the first screen of its view", () => {
   expect(parsed("/nowhere")).toEqual({ view: "overview" });
-  expect(parsed("/transactions?brand=&transfers=all")).toEqual({
+  expect(parsed("/transactions?brand=&show=all")).toEqual({
     view: "transactions",
     tab: "cash",
     filters: {},
     sort: null,
-    transfers: null,
+    show: null,
+  });
+  expect(parsed("/rules/categories?show=suggestions&cluster=x")).toEqual({
+    view: "rules",
+    tab: "categories",
+    show: null,
+    cluster: null,
   });
   expect(parsed("/accounts/new")).toEqual({
     view: "accounts",

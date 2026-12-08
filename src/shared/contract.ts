@@ -115,6 +115,10 @@ const category = z.object({
 
 export type Category = z.infer<typeof category>;
 
+const dismissedCluster = z.object({ counterpartyPattern: z.string() });
+
+export type DismissedCluster = z.infer<typeof dismissedCluster>;
+
 const price = z.object({
   isin: z.string(),
   date: z.iso.date(),
@@ -172,6 +176,11 @@ export const contract = {
         .extend({ rules: changedRules }),
     ),
     remove: oc.input(category.pick({ id: true })),
+  },
+  dismissedCluster: {
+    list: oc.output(z.array(dismissedCluster)),
+    create: oc.input(dismissedCluster),
+    remove: oc.input(dismissedCluster),
   },
   price: {
     fill: oc.output(z.object({ stored: z.int() })),

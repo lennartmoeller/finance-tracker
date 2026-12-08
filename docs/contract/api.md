@@ -21,6 +21,9 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `category.create` | Frontend | Creates a category from its name and parent, with its rules |
 | `category.update` | Frontend | Changes a category's name, parent and rules |
 | `category.remove` | Frontend | Removes a category with its rules |
+| `dismissedCluster.list` | Frontend | Lists the counterparty patterns of the dismissed suggestions |
+| `dismissedCluster.create` | Frontend | Dismisses a suggestion by its counterparty pattern, once per pattern with case ignored |
+| `dismissedCluster.remove` | Frontend | Takes back the dismissal of a counterparty pattern, with case ignored |
 | `price.fill` | The cluster's daily CronJob, or the user by hand | Fills the prices the holding spans lack, as [Prices](./prices.md) shows |
 | `price.list` | Frontend | Lists every stored price |
 | `settings.get` | Frontend | Reads the installation's settings, none until first saved |

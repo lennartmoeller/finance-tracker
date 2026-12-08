@@ -60,6 +60,7 @@ export const categoryKind: Kind<Category> = {
 
 function CategoryPanel({
   owner: category,
+  rules,
   data,
   onChange,
   onClose,
@@ -91,11 +92,7 @@ function CategoryPanel({
         name: category?.name ?? "",
         parentId: String(category?.parentId ?? ""),
       }}
-      rules={
-        category && isFolder(data, category)
-          ? undefined
-          : (category?.rules ?? [])
-      }
+      rules={category && isFolder(data, category) ? undefined : rules}
       brands={data.brands}
       onSave={({ name, parentId }, rules) => {
         const input = {

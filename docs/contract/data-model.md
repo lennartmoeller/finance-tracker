@@ -86,6 +86,9 @@ erDiagram
     text counterparty_pattern "optional"
     text description_pattern "optional"
   }
+  dismissed_clusters {
+    text counterparty_pattern "unique with case ignored: a dismissed suggestion's pattern"
+  }
   logos {
     integer id PK
     text domain FK "optional, unique, instead of an isin"
@@ -94,7 +97,7 @@ erDiagram
   }
   settings {
     boolean id PK "true: the installation's one row"
-    date transactions_start "optional: the day the frontend's lists and charts begin"
+    date transactions_start "optional: the day the frontend's lists, rule counts and charts begin"
   }
 ```
 

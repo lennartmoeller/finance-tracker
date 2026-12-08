@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type {
+  DismissedCluster,
   Rule,
   RuleInput,
   Transaction,
@@ -67,6 +68,16 @@ const dataStates = {
 
 const nextId = (items: { id: number }[]) =>
   Math.max(0, ...items.map(({ id }) => id)) + 1;
+
+const without = (
+  dismissedClusters: DismissedCluster[],
+  { counterpartyPattern }: DismissedCluster,
+) =>
+  dismissedClusters.filter(
+    (dismissed) =>
+      dismissed.counterpartyPattern.toLowerCase() !==
+      counterpartyPattern.toLowerCase(),
+  );
 
 const pinnedTo = ({ transferProof, transferPartnerId }: Transaction) =>
   transferProof?.kind === "pinned" ? transferPartnerId : null;
@@ -222,6 +233,20 @@ function fakeBackend(state: keyof typeof dataStates) {
       release: ({ ids }) =>
         store(({ transactions }) => ({
           transactions: corrected(transactions, ids, () => ({})),
+        })),
+    },
+    dismissedCluster: {
+      list: async () => (await load()).dismissedClusters,
+      create: (dismissed) =>
+        store(({ dismissedClusters }) => ({
+          dismissedClusters: [
+            ...without(dismissedClusters, dismissed),
+            dismissed,
+          ],
+        })),
+      remove: (dismissed) =>
+        store(({ dismissedClusters }) => ({
+          dismissedClusters: without(dismissedClusters, dismissed),
         })),
     },
     settings: {

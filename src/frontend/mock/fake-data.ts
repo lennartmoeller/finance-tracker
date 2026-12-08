@@ -67,6 +67,7 @@ for (const [name, domain, colours, ...rules] of [
     "spotify.com",
     ["#1db954", "#000", "S"],
     { counterparty: "spotify" },
+    { description: "spotify familie" },
   ],
   [
     "Amazon",
@@ -540,6 +541,20 @@ export function fakeData(): Data {
           "Sky Ticket Supersport",
         ),
       12: () => cash(everyday, date, -10.99, "Spotify AB", "Spotify Premium"),
+      14: () => cash(everyday, date, 5.49, "Jonas Beispiel", "Spotify Familie"),
+      17: () =>
+        cash(
+          everyday,
+          date,
+          -18,
+          // Anthropic changed how its card payments read twice.
+          date < daysAgo(300)
+            ? "VISA CLAUDE.AI SUBSCRIPTION"
+            : date < daysAgo(120)
+              ? "VISA ANTHROPIC"
+              : "VISA ANTHROPIC* CLAUDE SUB",
+          card(date),
+        ),
       15: () =>
         cash(everyday, date, -39.99, "Vodafone GmbH", "Kundennr. 123456789"),
       20: () =>
@@ -703,6 +718,27 @@ export function fakeData(): Data {
   cash(reserve, daysAgo(11), 12.5, "Erika Musterfrau", "Brötchen");
   cash(everyday, daysAgo(9), -12.5, "VISA STADTBAECKEREI 12", card(daysAgo(9)));
   cash(everyday, daysAgo(6), 25, "Erika Musterfrau", "Konzertkarte");
+  cash(everyday, daysAgo(52), -23.5, "Jonas Beispiel", "Pizza");
+  for (const [ago, amount] of [
+    [13, -31.8],
+    [48, -12.45],
+    [83, -54.2],
+    [141, -8.99],
+  ] as const)
+    cash(
+      everyday,
+      daysAgo(ago),
+      amount,
+      "VISA REWE MARKT 4410",
+      card(daysAgo(ago)),
+    );
+  cash(
+    everyday,
+    daysAgo(27),
+    -6.3,
+    "VISA REWE SAGT DANKE 41400878",
+    card(daysAgo(27)),
+  );
   for (const ago of [40, 38, 37]) {
     cash(everyday, daysAgo(ago), -1000, "Alex Example", "Depot aufstocken");
     cash(
@@ -821,6 +857,9 @@ export function fakeData(): Data {
     ),
     brands,
     categories,
+    dismissedClusters: [
+      { counterpartyPattern: "^Hausverwaltung Beispiel GmbH$" },
+    ],
     settings: { transactionsStart: null },
   });
 }

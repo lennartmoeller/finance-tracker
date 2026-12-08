@@ -21,16 +21,32 @@ if (import.meta.env.MODE === "mock")
 else {
   const api = createApiClient(`${location.origin}/rpc`);
   const load = async () => {
-    const [accounts, transactions, prices, brands, categories, settings] =
-      await Promise.all([
-        api.account.list(),
-        api.transaction.list(),
-        api.price.list(),
-        api.brand.list(),
-        api.category.list(),
-        api.settings.get(),
-      ]);
-    return { accounts, transactions, prices, brands, categories, settings };
+    const [
+      accounts,
+      transactions,
+      prices,
+      brands,
+      categories,
+      dismissedClusters,
+      settings,
+    ] = await Promise.all([
+      api.account.list(),
+      api.transaction.list(),
+      api.price.list(),
+      api.brand.list(),
+      api.category.list(),
+      api.dismissedCluster.list(),
+      api.settings.get(),
+    ]);
+    return {
+      accounts,
+      transactions,
+      prices,
+      brands,
+      categories,
+      dismissedClusters,
+      settings,
+    };
   };
   render(<App load={load} api={api} />);
 }

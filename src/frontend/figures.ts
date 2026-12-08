@@ -222,10 +222,21 @@ export function dailyValues(
   return values;
 }
 
+export const fromStart = (start: string | null, date: string) =>
+  start === null || date >= start;
+
+export const cashFromStart = (
+  transactions: Transaction[],
+  start: string | null,
+) =>
+  transactions.filter(
+    ({ cash }) => cash !== null && fromStart(start, cash.date),
+  );
+
 export const since = <Day extends { date: string }>(
   start: string | null,
   days: Day[],
-) => (start === null ? days : days.filter(({ date }) => date >= start));
+) => days.filter(({ date }) => fromStart(start, date));
 
 export type DayBalance = { date: string; balance: number };
 
