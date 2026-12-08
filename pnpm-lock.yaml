@@ -192,8 +192,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
       '@mozilla/firefox-devtools-mcp':
-        specifier: 0.11.1
-        version: 0.11.1(supports-color@7.2.0)(zod@4.6.7)
+        specifier: 0.11.2
+        version: 0.11.2(supports-color@7.2.0)(zod@4.6.7)
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -546,8 +546,8 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@mozilla/firefox-devtools-mcp@0.11.1':
-    resolution: {integrity: sha512-cNQ6VQkjt+BMYHxxApc9RmzsM3Rs5umcXy2+YupmFJ/ahvoybm7Zzc54xvfrCbA80dDqSG4EE1aO7UX1VdVPtA==}
+  '@mozilla/firefox-devtools-mcp@0.11.2':
+    resolution: {integrity: sha512-mW9KuvB6gUFOTa2cCSBE+JS6B6NnxUMaZBsJYvJmLaETcbWeaHJKd+bq9fjSUff2id0Ied7tWpzU/Q860wRvcg==}
     engines: {node: '>=20.19.0'}
     hasBin: true
 
@@ -2203,9 +2203,6 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  jose@6.2.15:
-    resolution: {integrity: sha512-qdF6ewcZARtef63fJ9AKKZPgxw+t7USH6HLXYcD4CrdmSvDp79rpJSPFEKc90QBeGS63u1KQtN2MZQHC0yDIzA==}
-
   jose@6.2.18:
     resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
 
@@ -3735,7 +3732,7 @@ snapshots:
       express: 5.3.0(supports-color@7.2.0)
       express-rate-limit: 8.7.3(express@5.3.0(supports-color@7.2.0))(supports-color@7.2.0)
       hono: 4.13.17
-      jose: 6.2.15
+      jose: 6.2.18
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
@@ -3744,7 +3741,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@mozilla/firefox-devtools-mcp@0.11.1(supports-color@7.2.0)(zod@4.6.7)':
+  '@mozilla/firefox-devtools-mcp@0.11.2(supports-color@7.2.0)(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(supports-color@7.2.0)(zod@4.6.7)
       geckodriver: 6.0.2(supports-color@7.2.0)
@@ -5323,8 +5320,6 @@ snapshots:
   isexe@3.1.5: {}
 
   jiti@2.7.0: {}
-
-  jose@6.2.15: {}
 
   jose@6.2.18: {}
 
