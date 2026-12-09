@@ -16,16 +16,19 @@ spec:
             - name: price-fill
               image: ghcr.io/lennartmoeller/finance-tracker-backend:{{ .Chart.AppVersion }}
               command:
-                - wget
-                - -q
-                - -O-
-                - --header
-                - "Authorization: Bearer $(API_TOKEN)"
-                - --header
-                - "Content-Type: application/json"
-                - --post-data
-                - "{}"
-                - http://backend:3000/rpc/price/fill
+                - node
+                - -e
+                - |
+                  const response = await fetch("http://backend:3000/rpc/price/fill", {
+                    method: "POST",
+                    headers: {
+                      authorization: `Bearer ${process.env.API_TOKEN}`,
+                      "content-type": "application/json",
+                    },
+                    body: "{}",
+                  });
+                  console.log(await response.text());
+                  if (!response.ok) process.exitCode = 1;
               env:
                 - name: API_TOKEN
                   valueFrom:

@@ -20,13 +20,13 @@ flowchart LR
   backend["Backend"]
   postgres[("PostgreSQL")]
   logodev["Logo.dev"]
-  onvista["onvista"]
+  lsx["LS Exchange"]
   extension -- "reads raw transactions<br/>in the user's session" --> banks
   extension -- "accounts, syncs" --> backend
   frontend -- "accounts, transactions, prices,<br/>brands, categories, uploads, settings" --> backend
   backend --> postgres
   backend -- "logos of brands and securities" --> logodev
-  backend -- "prices of securities" --> onvista
+  backend -- "prices of securities" --> lsx
 ```
 
 Finance Tracker consists of three apps:
@@ -44,7 +44,7 @@ The frontend and the browser extension reach the data only through the backend's
 - [Ingestion](./docs/contract/ingestion.md): how a sync or an upload brings an account's transactions into the backend.
 - [Data model](./docs/contract/data-model.md): the tables, their columns and their relations.
 - [API](./docs/contract/api.md): the backend's procedures and who calls them.
-- [Prices](./docs/contract/prices.md): how security prices come from onvista.
+- [Prices](./docs/contract/prices.md): how security prices come from LS Exchange.
 - [Figures](./docs/contract/figures.md): how the frontend adds up its views' figures from transactions and prices.
 - [Rules](./docs/contract/rules.md): how cash transactions get their brands and categories from rules.
 - [Logos](./docs/contract/logos.md): how brands and securities get their logos from Logo.dev.

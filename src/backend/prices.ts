@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { errorMessage } from "@finance-tracker/shared/error-message";
 import type { Price } from "@finance-tracker/shared/contract";
 import { decimalSum } from "@finance-tracker/shared/decimal";
-import { fetchPrices } from "./onvista.ts";
+import { fetchPrices } from "./ls-exchange.ts";
 
 type HoldingSpan = { isin: string; from: string; to: string };
 
