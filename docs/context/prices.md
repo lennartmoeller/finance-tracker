@@ -109,7 +109,7 @@ The chart's CronJob `price-fill` calls `price.fill` daily at 01:00 Europe/Berlin
 **Status:** active
 **Evidence:** inferred
 **Source:** conversation with the maintainer, 2026-12-09; ADR 0015, removed from docs/adr/, for the reasons carried over
-**Verification:** corroborated — the series held every stored day of the three held securities; on 2026-12-03 it sat above the day's last LS Exchange trade and onvista's close below it
+**Verification:** corroborated — every price of the 2026-12-09 backfill, in the cluster and locally, matched a second fetch of the site's series, on the days onvista had
 **Revisit when:** ls-x.de stops answering the fill, or a held security splits its shares within a holding span
 **See:** prices.md#onvista-withholds-price-history-from-other-clients-since-2026-12-05 — 19d888b7-7f28-4510-bf69-937cba7ad8bd — as of 2026-12-09
 **See:** prices.md#a-cronjob-fills-the-prices-at-0100-berlin-time-and-logs-the-backends-answer — 3bfec450-71cc-4951-9445-ca588e31f92a — as of 2026-12-09
@@ -147,9 +147,11 @@ The choice, its requirements and the reasons from ADR 0015 are the maintainer's;
 
 **Consequence:** ls-x.de's terms forbid automated queries and its robots.txt disallows every path, so it may block the fill as onvista did; Yahoo's Xetra close is the next free source.
 
-**Consequence:** each security's prices step where onvista's closes end, since the fill never rewrites them: in the last months LS Exchange's value sat 0.05 to 0.95% above onvista's, which fits onvista's closing bid against a closing mid, while in 2024 and early 2025 it sat below onvista's on about half the days for the two ETFs, so onvista's value then was another one, which is unknown.
+**Consequence:** a one-off backfill on 2026-12-09 replaced every onvista price with LS Exchange's, because the maintainer wants one source without differences or steps; LS Exchange's value had sat 0.05 to 0.95% above onvista's in the last months, and below it on about half the days for the two ETFs in 2024 and early 2025.
 
-**Consequence:** onvista adjusted past prices for a later corporate action, so an older price from before a spin-off can sit well below what the user paid; whether LS Exchange's series is adjusted is unknown.
+**Consequence:** for about ten minutes on 2026-12-09 ls-x.de answered the backend's exact request with another series, older, with gaps and other values, while requests with a further parameter got the usual one; a fill in such a window stores wrong prices for good, so the backfill was checked against a second fetch.
+
+**Consequence:** whether LS Exchange's series is adjusted for corporate actions is unknown.
 
 **Consequence:** a security that LS Exchange does not list gets no prices, and the fill fails naming it after storing every other security's prices.
 

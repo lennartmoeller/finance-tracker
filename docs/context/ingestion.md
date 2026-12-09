@@ -339,9 +339,11 @@ One reader per export and one write path keep a booking from being parsed or sto
 **Status:** active
 **Evidence:** confirmed
 **Source:** maintainer decision in a planning dialogue, 2026-11-16, after Trade Republic's export delivered the first `IPO_SUBSCRIPTION` row
-**Revisit when:** Trade Republic books the allotment or refund of an IPO subscription
+**Verification:** corroborated — the allotment of 2026-11-19 came as a BUY without an amount, after an IPO_SUBSCRIPTION refunding part of the pre-payment, which the cash account books like the pre-payment
+**Revisit when:** Trade Republic refunds a whole pre-payment, or books a subscription in another way than on 2026-11-15 and 2026-11-19
 **See:** ingestion.md#trade-republic-through-its-csv-transaction-export — 382ed119-7b7e-4b25-ab69-5d45ef6fae67 — as of 2026-11-16
 **See:** banks.md#a-shape-version-widens-to-accept-a-value-it-has-not-seen — 78b90e63-97a6-4f3f-bba5-5f6e7c3d87dc — as of 2026-11-16
+**See:** ingestion.md#a-trade-republic-ipo-allotment-books-a-depot-trade-at-its-price-without-cash — 7b9bea35-3c44-455a-a981-e6b647f94625 — as of 2026-12-09
 
 An `IPO_SUBSCRIPTION` row, a pre-payment for an IPO's shares with an ISIN but no shares, becomes a cash transaction of its amount and fee on the Trade Republic cash account, and the depot, which keeps every row with an ISIN, stores it as a raw transaction without a depot transaction.
 
@@ -353,3 +355,29 @@ The row broke every Trade Republic sync and upload covering its day, so the main
 **Rejected alternative:** booking it in neither account until the allotment, which leaves the cash balance above Trade Republic's by the pre-payment.
 
 **Consequence:** until the allotment, the total of all accounts is lower than the money held by the pre-payment.
+
+## A Trade Republic IPO allotment books a depot trade at its price without cash
+
+**Id:** 7b9bea35-3c44-455a-a981-e6b647f94625
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision in a conversation, 2026-12-09, after the first allotment broke every Trade Republic sync
+**Verification:** corroborated — the allotment of 2026-11-19 cost shares times price, 226.98, which is the pre-payment less its refund to the cent
+**Revisit when:** Trade Republic books an IPO allotment with an amount, or one whose price times shares misses the kept pre-payment
+**See:** ingestion.md#a-trade-republic-ipo-subscription-books-cash-and-the-depot-keeps-it-raw — 75582bee-5cf0-4d58-9a4a-8f66be3f4d8d — as of 2026-12-09
+**See:** ingestion.md#trade-republic-through-its-csv-transaction-export — 382ed119-7b7e-4b25-ab69-5d45ef6fae67 — as of 2026-12-09
+**See:** banks.md#a-shape-version-widens-to-accept-a-value-it-has-not-seen — 78b90e63-97a6-4f3f-bba5-5f6e7c3d87dc — as of 2026-12-09
+
+Trade Republic books an IPO allotment as a `BUY` row with shares and a price but an empty amount, after an `IPO_SUBSCRIPTION` row with a positive amount refunds the part of the pre-payment it did not allot.
+The allotment becomes a depot trade of its shares that cost their price times their number, rounded to cents, and no cash transaction, so the cash account keeps the pre-payment and the refund as Trade Republic booked them.
+Shape version 1 accepts an empty amount only on a `BUY` with shares and a price.
+The first allotment, on 2026-11-19, failed the whole export for both Trade Republic accounts until the shape accepted it.
+
+**Reason:** the money moved with the pre-payment and the refund, and the depot needs the allotted shares, so that their later sale does not take the position below zero.
+
+**Rejected alternative:** a depot type for an allotment with shares and no amount, like a reinvestment, which needs a schema change and leaves the shares without a cost, so their sale counts its whole proceeds as gain.
+
+**Rejected alternative:** keeping the allotment as a raw transaction only, which lets the sale take the position below zero.
+
+**Consequence:** the subscription's fee stays on the cash account's pre-payment, so the shares' cost leaves it out.
