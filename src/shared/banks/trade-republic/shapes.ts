@@ -14,7 +14,7 @@ export const rawTransactionV1 = z
     symbol: z.string(),
     shares: z.string(),
     price: z.string(),
-    amount: decimal,
+    amount: decimal.or(z.literal("")),
     fee: decimal.or(z.literal("")),
     tax: decimal.or(z.literal("")),
     currency,
@@ -35,6 +35,14 @@ export const rawTransactionV1 = z
         type,
       ),
     { path: ["type"] },
+  )
+  .refine(
+    ({ type, amount, shares, price }) =>
+      amount !== "" ||
+      (type === "BUY" &&
+        decimal.safeParse(shares).success &&
+        decimal.safeParse(price).success),
+    { path: ["amount"] },
   );
 
 export type RawTransactionV1 = z.infer<typeof rawTransactionV1>;

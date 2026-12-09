@@ -172,7 +172,12 @@ test("a depot trade takes the opposite amount with its signed shares, and a divi
   ]);
 });
 
-test("an IPO subscription pre-pays cash with its fee, and the depot keeps it without a depot transaction", () => {
+test("an IPO subscription pre-pays cash with its fee, and its allotment books the shares at their price in the depot alone", () => {
+  const security = {
+    asset_class: "STOCK",
+    name: "Example",
+    symbol: "US0000000001",
+  };
   const subscription = {
     ...row(
       "4f0d7a6c-2b5e-4a9c-9d6f-7e8b9c0d1e2f",
@@ -181,15 +186,25 @@ test("an IPO subscription pre-pays cash with its fee, and the depot keeps it wit
       "-1000.000000",
       "-1.00",
     ),
+    ...security,
     category: "CASH",
-    asset_class: "STOCK",
-    name: "Example",
-    symbol: "US0000000001",
+  };
+  const allotment = {
+    ...row("5a1e8b7d-3c6f-4b0d-8e7a-8f9c0d1e2f3a", "BUY", "2.5000000000", ""),
+    ...security,
+    price: "90.7914168000",
   };
   expect(
-    tradeRepublic.extractions.cash[1]([subscription])?.[0]?.cash?.amount,
-  ).toBe("-1001.00");
-  expect(tradeRepublic.extractions.depot[1]([subscription])).toEqual([
-    { data: subscription, identity: subscription.transaction_id },
-  ]);
+    tradeRepublic.extractions.cash[1]([subscription, allotment])?.map(
+      ({ cash }) => cash?.amount,
+    ),
+  ).toEqual(["-1001.00", undefined]);
+  expect(
+    tradeRepublic.extractions.depot[1]([subscription, allotment])?.map(
+      ({ depot }) => depot && [depot.quantity, depot.amount],
+    ),
+  ).toEqual([undefined, ["2.5000000000", "226.98"]]);
+  expect(
+    tradeRepublic.extractions.cash[1]([{ ...allotment, type: "SELL" }]),
+  ).toBeUndefined();
 });
