@@ -200,7 +200,7 @@ const accountColumn = (
       ) : (
         bank && (
           <span className="named">
-            <img className="bank" src={bankLogo(bank)} alt="" />
+            <img className="logo" src={bankLogo(bank)} alt="" />
             <span>{bank}?</span>
           </span>
         )
@@ -257,7 +257,7 @@ const brandSuggestionLink = ({
 const cashShown = ({ cash, brand }: Labelled): Shown<CashTransaction> | null =>
   cash && {
     part: cash,
-    icon: brand && <Logo src={brand.logo} name={brand.name} />,
+    icon: brand && <Logo urls={brand.logo} name={brand.name} />,
     title: brand?.name ?? cash.counterparty,
   };
 
@@ -327,7 +327,7 @@ const depotKind: Kind<DepotTransaction> = {
   shown: ({ depot }) =>
     depot && {
       part: depot,
-      icon: <Logo src={depot.securityLogo} name={depot.securityName} />,
+      icon: <Logo urls={depot.securityLogo} name={depot.securityName} />,
       title: depot.securityName,
     },
   lists: () => true,

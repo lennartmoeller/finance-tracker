@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { EyeOff, Lightbulb, Plus } from "lucide-react";
+import { EyeOff, Lightbulb, Plus, Search } from "lucide-react";
 import type {
   Brand,
   DismissedBrandSuggestion,
 } from "@finance-tracker/shared/contract";
 import { errorMessage } from "@finance-tracker/shared/error-message";
-import { AccountName } from "../AccountName.tsx";
 import type { Api, Change, Data } from "../App.tsx";
 import {
   brandSuggestions,
@@ -126,9 +125,6 @@ function BrandSuggestionPanel({
   const [error, setError] = useState("");
   const [pending, setPending] = useState<string>();
   const count = suggestion.transactions.length;
-  const accountIds = new Set(
-    suggestion.transactions.map(({ accountId }) => accountId),
-  );
   const save = (action: string, call: (api: Api) => Promise<unknown>) => {
     setPending(action);
     setError("");
@@ -169,28 +165,31 @@ function BrandSuggestionPanel({
           </div>
         </div>
       }
+      actions={
+        !suggestion.dismissed && (
+          <button
+            type="button"
+            className="button ghost"
+            disabled={pending !== undefined}
+            onClick={() => {
+              save("dismiss", (api) =>
+                api.dismissedBrandSuggestion.create(dismissalOf(suggestion)),
+              );
+            }}
+          >
+            <EyeOff />
+            {pending === "dismiss" ? "Dismissing…" : "Dismiss"}
+          </button>
+        )
+      }
       onClose={onClose}
     >
-      <dl className="fields">
-        <div>
-          <dt>Counterparty</dt>
-          <dd>
-            <code>
-              <PatternText value={suggestion.pattern} />
-            </code>
-          </dd>
-        </div>
-        <div>
-          <dt>Account</dt>
-          <dd>
-            {data.accounts
-              .filter(({ id }) => accountIds.has(id))
-              .map((account) => (
-                <AccountName key={account.id} account={account} />
-              ))}
-          </dd>
-        </div>
-      </dl>
+      <section className="panel-section">
+        <h3>Counterparty</h3>
+        <code className="suggestion-pattern">
+          <PatternText value={suggestion.pattern} />
+        </code>
+      </section>
       {suggestion.dismissed ? (
         <section className="panel-section">
           <h3>Brand</h3>
@@ -214,71 +213,59 @@ function BrandSuggestionPanel({
           {error && <p className="field-message invalid">{error}</p>}
         </section>
       ) : (
-        <>
-          <section className="panel-section">
-            <h3>Add to a brand</h3>
+        <section className="panel-section add-to-brand">
+          <label className="brand-search named">
+            <Search />
             <input
-              className="input"
               autoFocus
               autoComplete="off"
               spellCheck={false}
-              placeholder="Brand name"
-              aria-label="Brand name"
+              placeholder="Search brands"
               value={typed}
               onChange={(event) => {
                 setTyped(event.target.value);
               }}
             />
-            <div className="brand-options">
-              {shown.map((brand) => (
-                <button
-                  key={brand.id}
-                  type="button"
-                  className="named"
-                  disabled={pending !== undefined}
-                  onClick={() => {
-                    add(brand);
-                  }}
-                >
-                  <Logo src={brand.logo} name={brand.name} />
-                  <span>{brand.name}</span>
-                  {pending === `brand-${String(brand.id)}` && (
-                    <span className="pending">Adding…</span>
-                  )}
-                </button>
-              ))}
-              {name && !taken && (
-                <button
-                  type="button"
-                  className="named"
-                  disabled={pending !== undefined}
-                  onClick={() => {
-                    onNewBrand(name);
-                  }}
-                >
-                  <Plus />
-                  <span>Create brand “{name}”…</span>
-                </button>
-              )}
-            </div>
-            {error && <p className="field-message invalid">{error}</p>}
-          </section>
-          <div className="edit-removal">
-            <button
-              type="button"
-              className="button ghost"
-              disabled={pending !== undefined}
-              onClick={() => {
-                save("dismiss", (api) =>
-                  api.dismissedBrandSuggestion.create(dismissalOf(suggestion)),
-                );
-              }}
-            >
-              <EyeOff />
-              {pending === "dismiss" ? "Dismissing…" : "Dismiss"}
-            </button>
+          </label>
+          <div className="brand-options">
+            {shown.map((brand) => (
+              <button
+                key={brand.id}
+                type="button"
+                className="named"
+                disabled={pending !== undefined}
+                onClick={() => {
+                  add(brand);
+                }}
+              >
+                <Logo urls={brand.logo} name={brand.name} />
+                <span>{brand.name}</span>
+                {pending === `brand-${String(brand.id)}` ? (
+                  <span className="pending">Adding…</span>
+                ) : (
+                  <span className="hint">
+                    <Plus />
+                    Add
+                  </span>
+                )}
+              </button>
+            ))}
+            {name && !taken && (
+              <button
+                type="button"
+                className="named"
+                disabled={pending !== undefined}
+                onClick={() => {
+                  onNewBrand(name);
+                }}
+              >
+                <Plus />
+                <span>Create brand “{name}”…</span>
+              </button>
+            )}
           </div>
-        </>
+          {error && <p className="field-message invalid">{error}</p>}
+        </section>
       )}
     </Panel>
   );

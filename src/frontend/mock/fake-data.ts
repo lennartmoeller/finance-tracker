@@ -4,6 +4,7 @@ import type {
   CashTransaction,
   Category,
   DepotTransaction,
+  LogoUrls,
   Price,
   Rule,
   Transaction,
@@ -13,14 +14,23 @@ import { transfers } from "@finance-tracker/shared/transfers";
 import { ruleMatcher } from "../rule-matcher.ts";
 import { banks } from "../banks.ts";
 
-type Security = { isin: string; name: string; logo: string | null };
+type Security = { isin: string; name: string; logo: LogoUrls | null };
 
 export const deutscheBankShares = "DE0005140008";
 
-const tile = (background: string, color: string, text: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${background}"/><text x="20" y="27" font-family="system-ui,sans-serif" font-size="${text.length > 1 ? "15" : "21"}" font-weight="700" text-anchor="middle" fill="${color}">${text}</text></svg>`,
-  )}`;
+// A logo on a transparent background may have a dark colour of its own, as Logo.dev's dark theme gives one.
+const tile = (
+  background: string,
+  color: string,
+  text: string,
+  darkColor = color,
+): LogoUrls => {
+  const svg = (fill: string) =>
+    `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${background}"/><text x="20" y="27" font-family="system-ui,sans-serif" font-size="${text.length > 1 ? "15" : "21"}" font-weight="700" text-anchor="middle" fill="${fill}">${text}</text></svg>`,
+    )}`;
+  return { light: svg(color), dark: svg(darkColor) };
+};
 
 type FakeRule = { brand?: string; counterparty?: string; description?: string };
 
@@ -240,7 +250,7 @@ export function matchTransactions(data: Data): Data {
 const security = (
   isin: string,
   name: string,
-  logo: string | null,
+  logo: LogoUrls | null,
   close: number,
 ) => ({ isin, name, logo, close });
 
@@ -260,7 +270,7 @@ const securities = {
   apple: security(
     "US0378331005",
     "Apple Inc.",
-    tile("#000", "#fff", "A"),
+    tile("none", "#000", "A", "#fff"),
     228.1,
   ),
   allianz: security(

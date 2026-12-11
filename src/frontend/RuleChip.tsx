@@ -14,7 +14,7 @@ export function RuleChip({
   const conditions = [
     brand && (
       <>
-        <Logo src={brand.logo} name={brand.name} />
+        <Logo urls={brand.logo} name={brand.name} />
         {brand.name}
       </>
     ),

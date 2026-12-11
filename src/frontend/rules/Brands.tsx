@@ -13,7 +13,7 @@ export const brandKind: Kind<Brand> = {
     data.brands.toSorted(byName).map((brand) => [brand, 0, false]),
   name: (brand) => (
     <span className="named">
-      <Logo src={brand.logo} name={brand.name} />
+      <Logo urls={brand.logo} name={brand.name} />
       <span>
         {brand.name} <span className="domain">{brand.domain}</span>
       </span>
@@ -50,7 +50,7 @@ function BrandPanel({
     <OwnerForm
       transactions={data.transactions}
       title={brand?.name ?? "New brand"}
-      icon={brand && <Logo src={brand.logo} name={brand.name} />}
+      icon={brand && <Logo urls={brand.logo} name={brand.name} />}
       subtitle="Brand"
       fields={[
         { name: "name", label: "Name", placeholder: "Lidl" },

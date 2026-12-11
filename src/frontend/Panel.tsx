@@ -4,11 +4,13 @@ import { X } from "lucide-react";
 export function Panel({
   label,
   head,
+  actions,
   onClose,
   children,
 }: {
   label: string;
   head: ReactNode;
+  actions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -26,9 +28,12 @@ export function Panel({
     <aside className="panel" aria-label={label}>
       <div className="panel-head">
         {head}
-        <button className="icon-button" aria-label="Close" onClick={onClose}>
-          <X />
-        </button>
+        <div className="panel-buttons">
+          {actions}
+          <button className="icon-button" aria-label="Close" onClick={onClose}>
+            <X />
+          </button>
+        </div>
       </div>
       {children}
     </aside>

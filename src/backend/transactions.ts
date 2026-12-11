@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import type { Transaction } from "@finance-tracker/shared/contract";
 import { transfers, type Pairable } from "@finance-tracker/shared/transfers";
 import { listAccounts } from "./accounts.ts";
-import { logoRoute } from "./logos.ts";
+import { logoPaths } from "./logos.ts";
 import { matchingRule } from "./rules.ts";
 
 type Listed = Pairable &
@@ -28,7 +28,7 @@ export async function listTransactions(db: Pool): Promise<Transaction[]> {
         'date', depot.date,
         'isin', depot.isin,
         'securityName', securities.name,
-        'securityLogo', $1::text || security_logo.id,
+        'securityLogo', ${logoPaths("security_logo")},
         'type', depot.type,
         'quantity', depot.quantity::text,
         'amount', depot.amount::text,
@@ -42,12 +42,11 @@ export async function listTransactions(db: Pool): Promise<Transaction[]> {
     left join depot_transactions depot on depot.transaction_id = transactions.id
     left join transfer_corrections correction on correction.transaction_id = transactions.id
     left join securities on securities.isin = depot.isin
-    left join logos security_logo on security_logo.isin = depot.isin and security_logo.image is not null
+    left join logos security_logo on security_logo.isin = depot.isin
     left join lateral (${matchingRule("brand_id", "null")}) brand on true
     left join lateral (${matchingRule("category_id", "brand.id")}) category on true
     where cash.transaction_id is not null or depot.transaction_id is not null
     order by coalesce(cash.date, depot.date) desc, transactions.id desc`,
-    [logoRoute],
   );
   const { paired, probable } = transfers(rows, await listAccounts(db));
   return rows.map((row) => {

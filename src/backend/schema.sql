@@ -129,13 +129,16 @@ create table dismissed_brand_suggestions (
 
 create unique index dismissed_brand_suggestions_counterparty_pattern_key on dismissed_brand_suggestions (lower(counterparty_pattern));
 
+-- Logo.dev's PNG for a light and for a dark background, both null when it knows no logo.
 create table logos (
   id integer primary key generated always as identity,
   domain text unique references brands (domain) on delete cascade,
   isin text unique references securities,
   image bytea,
+  dark_image bytea,
   constraint logos_one_identifier check ((domain is null) <> (isin is null)),
-  constraint logos_domain_format check (domain ~ '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$')
+  constraint logos_domain_format check (domain ~ '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$'),
+  constraint logos_both_images check ((image is null) = (dark_image is null))
 );
 
 -- A row with a partner pins the two transactions together as a transfer; a row without one marks its transaction as no transfer.

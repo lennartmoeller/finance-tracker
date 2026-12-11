@@ -75,6 +75,12 @@
   white-space: nowrap;
 }
 
+.suggestion-pattern {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .panel-subtitle a:hover {
   color: var(--text);
   text-decoration: underline;
@@ -143,19 +149,65 @@
   text-decoration: underline;
 }
 
+/* Only the brand list shrinks and scrolls, so the head with Dismiss and the pattern stay in view. */
+.add-to-brand {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 20px;
+}
+
+.add-to-brand .field-message {
+  margin-bottom: 14px;
+}
+
+.brand-search {
+  margin: 0 -20px;
+  color: var(--faint);
+}
+
+.brand-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.brand-search input::placeholder {
+  color: var(--faint);
+}
+
 .brand-options {
   display: grid;
-  margin: 6px -8px 10px;
+  margin: 0 -20px;
+  padding-bottom: 14px;
+  overflow-y: auto;
+}
+
+.brand-search,
+.brand-options button {
+  min-height: 37px;
+  padding: 4px 20px;
 }
 
 .brand-options button {
-  height: 30px;
-  padding: 0 8px;
   border: 0;
-  border-radius: 8px;
   background: none;
   text-align: left;
   cursor: pointer;
+}
+
+/* Row lines are fainter than the panel's section lines, so they read as lesser. */
+.brand-search {
+  border-bottom: 1px solid var(--border-faint);
+}
+
+.brand-options button + button {
+  border-top: 1px solid var(--border-faint);
 }
 
 .brand-options button:hover:enabled {
@@ -166,18 +218,34 @@
   cursor: default;
 }
 
-.brand-options .pending {
+.brand-options .pending,
+.brand-options .hint {
   margin-left: auto;
   color: var(--muted);
 }
 
-.brand-options p {
-  margin: 4px 8px 0;
+.brand-options .hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  visibility: hidden;
 }
 
+.brand-options button:hover:enabled .hint {
+  visibility: visible;
+}
+
+.brand-search svg,
 .brand-options svg {
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 0 2px;
+  margin: 0 1px;
+}
+
+.brand-options .hint svg {
+  width: 14px;
+  height: 14px;
+  margin: 0;
 }
