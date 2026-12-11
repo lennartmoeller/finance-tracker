@@ -1,8 +1,21 @@
+/* One grid for the whole list, whose rows take its columns as subgrids, so a column is as wide as its widest content in any row. */
+.owners {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  grid-auto-rows: max-content;
+  column-gap: 12px;
+}
+
+.owners.suggestions {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+}
+
 .owner {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
   min-height: 37px;
   padding: 4px 20px;
   border-bottom: 1px solid var(--border);
@@ -10,10 +23,8 @@
 
 .owner-name {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 6px;
-  width: 230px;
   padding: 0;
   border: 0;
   background: none;
@@ -52,15 +63,13 @@
 
 .rule-chips {
   display: flex;
-  flex: 1;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
 }
 
 .brand-suggestion {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -72,8 +81,6 @@
 }
 
 .owner-count {
-  flex: none;
-  width: 70px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   text-align: right;

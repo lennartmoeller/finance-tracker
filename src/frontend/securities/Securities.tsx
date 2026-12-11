@@ -238,8 +238,8 @@ function SecurityTable({
       <thead>
         <tr>
           <th>Security</th>
-          <th className="num">Market value</th>
-          <th className="num">Gain</th>
+          <th className="num fit">Market value</th>
+          <th className="num fit">Gain</th>
         </tr>
       </thead>
       <tbody>

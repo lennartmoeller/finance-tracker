@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -365,3 +365,30 @@ The Brand or Category filter `^$` on Cash lists the transactions without that la
 **Consequence:** a cash account's rows in Cash no longer add up to its balance change, the reason this tab was rejected on 2026-11-15; its transfers show in Transfers under its Account filter, each as its own side with a signed amount, as a side whose partner the filters miss always does.
 
 **Consequence:** an address saved with `?show=` and a value of the first version opens all rows.
+
+## Table columns fit their widest content, and one or two fill the rest
+
+**Id:** 15db13a8-bbca-4aa3-8f39-a3cc290d7389
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-11 in a table-by-table review of the column widths and the mock round after it, with widths measured in Firefox at 1,100 and 1,440 px
+**Verification:** corroborated — — in the mock mode on 2026-12-11 no fit column clipped a value at either width, and an Account filter and the Transfers switch left every width unchanged
+**See:** apps.md#the-transactions-view-renders-only-the-rows-in-view — aed06490-f61d-426d-b8d9-053e22e6c23b — as of 2026-12-11
+**See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-11
+
+Every column of a table is as wide as its widest content over all rows its tab lists, its header included, except the columns that fill the rest: Counterparty and Description in Cash, equal and at least 250 px each, Description in Depot, at least 250 px, and Account in Transfers and Accounts, Security in Securities, and the rule chips or a brand suggestion's name in the Rules view, each at least its widest content.
+A table too wide for its view scrolls sideways.
+Accounts and Securities let the browser's automatic table layout size their columns, a fit column marked by the header class `fit`; the Transactions table, which renders only the rows in view, lays out a hidden copy with each column's 50 longest texts and copies the widths; the Rules view's lists are one grid whose rows take its columns as subgrids, with one rule chip per line.
+
+**Reason:** fixed pixel widths added up past the 900 px of a 1,100 px window, where Cash's Counterparty and Description shrank to 49 px and Depot's Description to nothing, while in Transfers, where every column had a width, the browser spread the rest over Date, Account and Amount alike.
+
+**Reason:** measured over every row and not only the shown ones, no column moves while the user types a filter or flips a switch.
+
+**Reason:** the browser's own layout sizes logos, badges and tabular numbers exactly, which a width computed from the text would not.
+
+**Rejected alternative:** fill columns shrinking below their minimum when the window is narrow, as Depot's Description did; the frontend's minimum window raised to about 1,400 px, which cuts off narrower windows.
+
+**Rejected alternative:** widths measured over the rows the filters show, which gives the text columns the space a filter frees but shifts every column with each keystroke.
+
+**Consequence:** at a 1,100 px window Cash and Depot scroll sideways, and Securities too while its longest security name needs more than its share beside the donut.

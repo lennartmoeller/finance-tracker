@@ -364,8 +364,8 @@ function AccountList({ data, selectedId, onOpen }: ListProps) {
           <thead>
             <tr>
               <th>Account</th>
-              <th className="num">Value</th>
-              <th className="actions" />
+              <th className="num fit">Value</th>
+              <th className="fit" />
             </tr>
           </thead>
           <tbody>

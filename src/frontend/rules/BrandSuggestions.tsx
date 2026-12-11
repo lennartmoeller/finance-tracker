@@ -56,7 +56,7 @@ export function BrandSuggestions({
   return (
     <>
       {shown.length ? (
-        <div className="scroll">
+        <div className="scroll owners suggestions">
           {shown.map((suggestion) => (
             <div key={suggestion.pattern} className="owner">
               <a

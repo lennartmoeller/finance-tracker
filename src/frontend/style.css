@@ -399,7 +399,11 @@ table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  table-layout: fixed;
+}
+
+/* With automatic layout, a column whose header is this narrow takes its widest unwrapped content, and the columns without it share the rest. */
+th.fit {
+  width: 0;
 }
 
 thead th {
