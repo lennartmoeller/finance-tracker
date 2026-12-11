@@ -1,6 +1,6 @@
 # Rules
 
-Why brands and categories follow from rules matched in PostgreSQL, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
+Why brands and categories follow from rules matched in PostgreSQL, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, which icon a category carries, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
 
 ## Brands and categories follow from rules, not from labels
 
@@ -497,3 +497,75 @@ A check requires both images or neither, and a bank's own `logo.png` carries any
 
 **Consequence:** the logos stored before `dark_image` violate the check, so the release that brings it needs `delete from logos` in production, before the rollout or once the migrate step stops on validating the check; the next read fetches every logo again in both versions.
 Logos with an opaque background show it as delivered, as a square, so some appear as white or coloured squares in the dark theme.
+
+## A category carries an optional Lucide icon of its own
+
+**Id:** 363c89f0-cad8-461f-bf62-c3ffd04764c8
+**Type:** decision
+**Status:** superseded
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-11 in a planning Q&A and three mockup rounds in the mock mode
+**Verification:** corroborated — in the mock mode on 2026-12-11: the icon showed in the Categories tab, the category panel head, the Category column and the transaction panel's Category field, and a category without one lined up after an empty slot
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-11
+**See:** rules.md#logos-show-without-a-tile-in-a-dark-version-for-the-dark-theme — 9496fab6-9a9e-43e7-891d-f265e186e3c8 — as of 2026-12-11
+**Superseded by:** 8a9c561e-848b-4888-9d79-a1a9d7963b16
+
+A category may carry one icon of `lucide-react`, the icon set the frontend draws its interface with, chosen in the category panel by searching the icons' English names; an empty search lists every icon to browse.
+The icon shows before the category's name wherever the name shows: the Categories tab, the category panel head, the Transactions view's Category column and the transaction panel's Category field.
+A category without an icon shows an empty slot as wide as one, so the names line up, and a subcategory never shows its parent's icon.
+
+**Reason:** a category is recognised at a glance as a brand is by its logo, and Lucide's icons are monochrome and in the interface's line style, so the frontend stays monochrome without an exception.
+
+**Reason:** nothing shows that the user did not choose, and categories without an icon stay valid.
+
+**Rejected alternative:** emoji, which need almost no picker code but are coloured and drawn differently by each operating system.
+
+**Rejected alternative:** an uploaded image per category, which needs upload, storage and a dark-theme variant as brand logos do.
+
+**Rejected alternative:** a fixed selection of about 40 icons, which needs a code change for every icon outside it.
+
+**Rejected alternative:** the nearest ancestor's icon for a category without one, which hides whether an icon was chosen; and a placeholder icon, which the frontend's rule against stand-in icons in table cells forbids.
+
+**Rejected alternative:** a prompt instead of the grid until the user types, which the maintainer first chose and then reversed; it opens a category panel faster than rendering all 2,181 icons, about 170–200 ms in the mock mode, but allows no browsing.
+
+**Consequence:** the search knows only English icon names, so `food` or `Lebensmittel` finds nothing; Lucide's search tags would need a second package.
+
+**Consequence:** the Transactions view shows a transaction's leaf category, so only a leaf's own icon appears there.
+
+## A category shows its own Lucide icon, or else its nearest ancestor's
+
+**Id:** 8a9c561e-848b-4888-9d79-a1a9d7963b16
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-11 in a planning Q&A, three mockup rounds in the mock mode and a change request after the implementation
+**Verification:** corroborated — in the mock mode on 2026-12-11: Eating out, Rent, Netflix and the other subcategories showed their parent's icon in the Categories tab, the category panel head, the Category column and the transaction panel's Category field, a picked icon replaced the inherited one, and a category without an own or inherited icon lined up after an empty slot
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-11
+**See:** rules.md#logos-show-without-a-tile-in-a-dark-version-for-the-dark-theme — 9496fab6-9a9e-43e7-891d-f265e186e3c8 — as of 2026-12-11
+
+A category may carry one icon of `lucide-react`, the icon set the frontend draws its interface with, chosen in the category panel by searching the icons' English names; an empty search lists every icon to browse.
+A category without an icon of its own shows the icon of its nearest ancestor that has one, so `Abos › Streaming › Netflix` shows `Abos`'s icon until it gets its own.
+The resolved icon shows before the category's name wherever the name shows: the Categories tab, the category panel head, the Transactions view's Category column and the transaction panel's Category field, an inherited icon looking the same as a chosen one there; only the category panel's Icon field shows an inherited icon faint and without the remove button.
+A category with neither an own nor an inherited icon shows an empty slot as wide as one, so the names line up.
+
+**Reason:** a category is recognised at a glance as a brand is by its logo, and Lucide's icons are monochrome and in the interface's line style, so the frontend stays monochrome without an exception.
+
+**Reason:** an icon on a parent reaches all its subcategories, so the Transactions view, which shows a transaction's leaf category, shows icons without one picked per leaf.
+
+**Rejected alternative:** an own icon only, chosen first and reversed after the implementation, which left most leaves, and so most Category cells, without an icon.
+
+**Rejected alternative:** inherited icons faint in all four places, which always tells them from chosen ones but mixes faint and full icons in the Transactions view.
+
+**Rejected alternative:** emoji, which need almost no picker code but are coloured and drawn differently by each operating system.
+
+**Rejected alternative:** an uploaded image per category, which needs upload, storage and a dark-theme variant as brand logos do.
+
+**Rejected alternative:** a fixed selection of about 40 icons, which needs a code change for every icon outside it.
+
+**Rejected alternative:** a placeholder icon for a category without one, which the frontend's rule against stand-in icons in table cells forbids.
+
+**Rejected alternative:** a prompt instead of the grid until the user types, which the maintainer first chose and then reversed; it opens a category panel faster than rendering all 2,181 icons, about 170–200 ms in the mock mode, but allows no browsing.
+
+**Consequence:** outside the category panel, an inherited icon cannot be told from a chosen one.
+
+**Consequence:** the search knows only English icon names, so `food` or `Lebensmittel` finds nothing; Lucide's search tags would need a second package.

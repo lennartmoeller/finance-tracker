@@ -21,7 +21,7 @@ export type OwnerPanelProps<O extends Owner> = {
 export type Kind<O extends Owner> = {
   noun: "brand" | "category";
   rows: (data: Data) => [owner: O, depth: number, folder: boolean][];
-  name: (owner: O) => ReactNode;
+  name: (owner: O, data: Data) => ReactNode;
   filters: (owner: O, data: Data) => Record<string, string>;
   counts: (data: Data) => Map<number | null, number>;
   intro: ReactNode;
@@ -71,7 +71,7 @@ export function RuleList<O extends Owner>({
                     onEdit({ id: owner.id });
                   }}
                 >
-                  <span>{kind.name(owner)}</span>
+                  <span>{kind.name(owner, data)}</span>
                 </button>
                 <span className="rule-chips">
                   {owner.rules.map((rule) => (
