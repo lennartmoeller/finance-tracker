@@ -16,25 +16,24 @@ test("every screen comes back from its address", () => {
         description: "zinsen|interest & more",
       },
       sort: { column: "amount", descending: true },
-      show: "probable",
+      show: null,
     },
     {
       view: "transactions",
-      tab: "cash",
+      tab: "transfers",
       filters: {},
       sort: null,
-      show: "no-brand",
+      show: "unconfirmed",
     },
     { view: "accounts", accountId: 3 },
     { view: "accounts", accountId: null },
     { view: "securities", isin: "IE00B4L5Y983" },
-    { view: "rules", tab: "categories", show: null, cluster: null },
-    { view: "rules", tab: "brands", show: "suggestions", cluster: null },
+    { view: "rules", tab: "categories", show: null, brandSuggestion: null },
     {
       view: "rules",
-      tab: "brands",
+      tab: "brand-suggestions",
       show: "dismissed",
-      cluster: "^WUCHERPFENNIG 29 SAGT DANKE//HANNOVER/DE$",
+      brandSuggestion: "^WUCHERPFENNIG 29 SAGT DANKE//HANNOVER/DE$",
     },
     { view: "settings" },
   ];
@@ -50,12 +49,14 @@ test("an address naming nothing known opens the first screen of its view", () =>
     sort: null,
     show: null,
   });
-  expect(parsed("/rules/categories?show=suggestions&cluster=x")).toEqual({
-    view: "rules",
-    tab: "categories",
-    show: null,
-    cluster: null,
-  });
+  expect(parsed("/rules/categories?show=dismissed&brand-suggestion=x")).toEqual(
+    {
+      view: "rules",
+      tab: "categories",
+      show: null,
+      brandSuggestion: null,
+    },
+  );
   expect(parsed("/accounts/new")).toEqual({
     view: "accounts",
     accountId: null,

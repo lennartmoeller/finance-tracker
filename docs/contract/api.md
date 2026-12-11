@@ -14,16 +14,16 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `transfer.exclude` | Frontend | Marks transactions as no transfer |
 | `transfer.release` | Frontend | Removes the pins and marks of transactions, handing them back to the automatic pairing |
 | `brand.list` | Frontend | Fetches the missing logos, then lists every brand with its domain, logo path and rules, as [Logos](./logos.md) shows |
-| `brand.create` | Frontend | Creates a brand from its name and domain, with its rules |
+| `brand.create` | Frontend | Creates a brand from its name and domain, with its rules, and returns its id |
 | `brand.update` | Frontend | Changes a brand's name, domain and rules |
 | `brand.remove` | Frontend | Removes a brand with its rules and logo |
 | `category.list` | Frontend | Lists every category with its parent and rules |
 | `category.create` | Frontend | Creates a category from its name and parent, with its rules |
 | `category.update` | Frontend | Changes a category's name, parent and rules |
 | `category.remove` | Frontend | Removes a category with its rules |
-| `dismissedCluster.list` | Frontend | Lists the counterparty patterns of the dismissed suggestions |
-| `dismissedCluster.create` | Frontend | Dismisses a suggestion by its counterparty pattern, once per pattern with case ignored |
-| `dismissedCluster.remove` | Frontend | Takes back the dismissal of a counterparty pattern, with case ignored |
+| `dismissedBrandSuggestion.list` | Frontend | Lists the counterparty patterns of the dismissed brand suggestions |
+| `dismissedBrandSuggestion.create` | Frontend | Dismisses a brand suggestion by its counterparty pattern, once per pattern with case ignored |
+| `dismissedBrandSuggestion.remove` | Frontend | Takes back the dismissal of a counterparty pattern, with case ignored |
 | `price.fill` | The cluster's daily CronJob, or the user by hand | Fills the prices the holding spans lack, as [Prices](./prices.md) shows |
 | `price.list` | Frontend | Lists every stored price |
 | `settings.get` | Frontend | Reads the installation's settings, none until first saved |

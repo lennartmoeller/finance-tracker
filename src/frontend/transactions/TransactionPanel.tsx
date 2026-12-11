@@ -16,7 +16,6 @@ export function TransactionPanel({
   amount,
   transfer,
   sides,
-  suggestions,
   onClose,
 }: {
   icon: ReactNode;
@@ -24,7 +23,6 @@ export function TransactionPanel({
   amount: string | null;
   transfer: ReactNode;
   sides: [transaction: PanelSide] | [from: PanelSide, to: PanelSide];
-  suggestions: ReactNode;
   onClose: () => void;
 }) {
   const paired = sides.length === 2;
@@ -69,7 +67,6 @@ export function TransactionPanel({
           </dl>
         </section>
       ))}
-      {suggestions}
     </Panel>
   );
 }

@@ -857,7 +857,7 @@ export function fakeData(): Data {
     ),
     brands,
     categories,
-    dismissedClusters: [
+    dismissedBrandSuggestions: [
       { counterpartyPattern: "^Hausverwaltung Beispiel GmbH$" },
     ],
     settings: { transactionsStart: null },

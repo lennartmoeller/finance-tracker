@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type {
-  DismissedCluster,
+  DismissedBrandSuggestion,
   Rule,
   RuleInput,
   Transaction,
@@ -70,10 +70,10 @@ const nextId = (items: { id: number }[]) =>
   Math.max(0, ...items.map(({ id }) => id)) + 1;
 
 const without = (
-  dismissedClusters: DismissedCluster[],
-  { counterpartyPattern }: DismissedCluster,
+  dismissedBrandSuggestions: DismissedBrandSuggestion[],
+  { counterpartyPattern }: DismissedBrandSuggestion,
 ) =>
-  dismissedClusters.filter(
+  dismissedBrandSuggestions.filter(
     (dismissed) =>
       dismissed.counterpartyPattern.toLowerCase() !==
       counterpartyPattern.toLowerCase(),
@@ -165,18 +165,21 @@ function fakeBackend(state: keyof typeof dataStates) {
     },
     brand: {
       list: async () => (await load()).brands,
-      create: (input) =>
-        store((data) => ({
+      create: async (input) => {
+        const id = nextId((await load()).brands);
+        await store((data) => ({
           brands: [
             ...data.brands,
             {
               ...input,
-              id: nextId(data.brands),
+              id,
               logo: null,
               rules: identified(data, input.rules),
             },
           ],
-        })),
+        }));
+        return { id };
+      },
       update: ({ id, ...input }) =>
         store((data) => ({
           brands: data.brands.map((brand) =>
@@ -235,18 +238,21 @@ function fakeBackend(state: keyof typeof dataStates) {
           transactions: corrected(transactions, ids, () => ({})),
         })),
     },
-    dismissedCluster: {
-      list: async () => (await load()).dismissedClusters,
+    dismissedBrandSuggestion: {
+      list: async () => (await load()).dismissedBrandSuggestions,
       create: (dismissed) =>
-        store(({ dismissedClusters }) => ({
-          dismissedClusters: [
-            ...without(dismissedClusters, dismissed),
+        store(({ dismissedBrandSuggestions }) => ({
+          dismissedBrandSuggestions: [
+            ...without(dismissedBrandSuggestions, dismissed),
             dismissed,
           ],
         })),
       remove: (dismissed) =>
-        store(({ dismissedClusters }) => ({
-          dismissedClusters: without(dismissedClusters, dismissed),
+        store(({ dismissedBrandSuggestions }) => ({
+          dismissedBrandSuggestions: without(
+            dismissedBrandSuggestions,
+            dismissed,
+          ),
         })),
     },
     settings: {

@@ -8,7 +8,7 @@ import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
 import { brandKind } from "./Brands.tsx";
 import { categoryKind } from "./Categories.tsx";
-import { Clusters } from "./Clusters.tsx";
+import { BrandSuggestions } from "./BrandSuggestions.tsx";
 import { RuleList, type Editing } from "./RuleList.tsx";
 import "./rules.css";
 
@@ -25,10 +25,15 @@ export function Rules({
   route: RulesRoute;
   onChange: Change;
 }) {
-  const [editing, setEditing] = useState<Editing>();
-  const { tab, show } = route;
+  // A brand created from a brand suggestion opens in the Brands tab, whose view mounts anew, so its id comes along in the navigation entry.
+  const [editing, setEditing] = useState<Editing>(() => {
+    const created = navigation.currentEntry?.getState() as
+      { brandId: number } | undefined;
+    return created && { id: created.brandId };
+  });
+  const { tab } = route;
   const at = (changes: Partial<RulesRoute>) =>
-    href({ ...route, cluster: null, ...changes });
+    href({ ...route, brandSuggestion: null, ...changes });
   return (
     <>
       <header className="page-head">
@@ -37,30 +42,31 @@ export function Rules({
           tabs={[
             [at({ tab: "brands", show: null }), "Brands"],
             [at({ tab: "categories", show: null }), "Categories"],
+            [at({ tab: "brand-suggestions", show: null }), "Brand suggestions"],
           ]}
           value={at({ show: null })}
         />
         <div className="head-actions">
-          {tab === "brands" && (
+          {tab === "brand-suggestions" ? (
             <ShowSwitch
               choices={[
-                [at({ show: null }), "Brands"],
-                [at({ show: "suggestions" }), "Suggestions"],
+                [at({ show: null }), "Open"],
                 [at({ show: "dismissed" }), "Dismissed"],
               ]}
               value={at({})}
             />
+          ) : (
+            <button
+              className="button secondary"
+              disabled={!loading.data?.accounts.length}
+              onClick={() => {
+                setEditing({});
+              }}
+            >
+              <Plus />
+              New {(tab === "brands" ? brandKind : categoryKind).noun}
+            </button>
           )}
-          <button
-            className="button secondary"
-            disabled={!loading.data?.accounts.length}
-            onClick={() => {
-              setEditing({});
-            }}
-          >
-            <Plus />
-            New {(tab === "brands" ? brandKind : categoryKind).noun}
-          </button>
         </div>
       </header>
       <div className="content">
@@ -79,12 +85,26 @@ export function Rules({
               onEdit: setEditing,
               onChange,
             };
-            return tab === "brands" ? (
-              <RuleList kind={brandKind} {...list}>
-                {show && <Clusters route={route} {...list} />}
-              </RuleList>
-            ) : (
+            return tab === "categories" ? (
               <RuleList kind={categoryKind} {...list} />
+            ) : (
+              <RuleList
+                kind={brandKind}
+                {...list}
+                onCreated={
+                  tab === "brand-suggestions"
+                    ? (id) => {
+                        navigation.navigate(at({ tab: "brands", show: null }), {
+                          state: { brandId: id },
+                        });
+                      }
+                    : undefined
+                }
+              >
+                {tab === "brand-suggestions" && (
+                  <BrandSuggestions route={route} {...list} />
+                )}
+              </RuleList>
             );
           }}
         </Loaded>

@@ -50,6 +50,7 @@ Before the backend starts, the migrate step plans the difference with pgschema a
    1. Back up the database with `pg_dump --username postgres postgres > backup.sql`.
    2. Write the change by hand in `change.sql` and run it with `psql --username postgres --single-transaction --set ON_ERROR_STOP=1 postgres < change.sql`:
       - A renamed column: `alter table … rename column`, and `alter table … rename constraint` for every constraint named after the column, its `<table>_<column>_not_null` included.
+      - A renamed table: `alter table … rename to`, `alter table … rename constraint` for every constraint named after the table, its `<table>_<column>_not_null` included, and `alter index … rename to` for every index named after it.
       - A renamed function: `alter function … rename to`.
       - A changed signature of a function that triggers or checks use: drop and create the function together with them.
       - An intended drop or type change: that `drop` or `alter … type` itself.

@@ -27,7 +27,7 @@ else {
       prices,
       brands,
       categories,
-      dismissedClusters,
+      dismissedBrandSuggestions,
       settings,
     ] = await Promise.all([
       api.account.list(),
@@ -35,7 +35,7 @@ else {
       api.price.list(),
       api.brand.list(),
       api.category.list(),
-      api.dismissedCluster.list(),
+      api.dismissedBrandSuggestion.list(),
       api.settings.get(),
     ]);
     return {
@@ -44,7 +44,7 @@ else {
       prices,
       brands,
       categories,
-      dismissedClusters,
+      dismissedBrandSuggestions,
       settings,
     };
   };

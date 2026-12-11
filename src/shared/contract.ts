@@ -2,7 +2,7 @@ import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { decimal } from "./decimal.ts";
 
-export const accountType = z.enum(["cash", "depot"]);
+const accountType = z.enum(["cash", "depot"]);
 
 export const currency = z.string().regex(/^[A-Z]{3}$/);
 
@@ -115,9 +115,9 @@ const category = z.object({
 
 export type Category = z.infer<typeof category>;
 
-const dismissedCluster = z.object({ counterpartyPattern: z.string() });
+const dismissedBrandSuggestion = z.object({ counterpartyPattern: z.string() });
 
-export type DismissedCluster = z.infer<typeof dismissedCluster>;
+export type DismissedBrandSuggestion = z.infer<typeof dismissedBrandSuggestion>;
 
 const price = z.object({
   isin: z.string(),
@@ -155,9 +155,11 @@ export const contract = {
   },
   brand: {
     list: oc.output(z.array(brand)),
-    create: oc.input(
-      brand.pick({ name: true, domain: true }).extend({ rules: newRules }),
-    ),
+    create: oc
+      .input(
+        brand.pick({ name: true, domain: true }).extend({ rules: newRules }),
+      )
+      .output(brand.pick({ id: true })),
     update: oc.input(
       brand
         .pick({ id: true, name: true, domain: true })
@@ -177,10 +179,10 @@ export const contract = {
     ),
     remove: oc.input(category.pick({ id: true })),
   },
-  dismissedCluster: {
-    list: oc.output(z.array(dismissedCluster)),
-    create: oc.input(dismissedCluster),
-    remove: oc.input(dismissedCluster),
+  dismissedBrandSuggestion: {
+    list: oc.output(z.array(dismissedBrandSuggestion)),
+    create: oc.input(dismissedBrandSuggestion),
+    remove: oc.input(dismissedBrandSuggestion),
   },
   price: {
     fill: oc.output(z.object({ stored: z.int() })),
