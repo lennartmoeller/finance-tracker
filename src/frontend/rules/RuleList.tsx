@@ -60,7 +60,7 @@ export function RuleList<O extends Owner>({
     <>
       {children ||
         (rows.length ? (
-          <div className="scroll">
+          <div className="scroll owners">
             {rows.map(([owner, depth, folder]) => (
               <div key={owner.id} className={folder ? "owner folder" : "owner"}>
                 <button

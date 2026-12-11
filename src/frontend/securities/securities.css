@@ -1,7 +1,3 @@
-.donut-table th.num {
-  width: 180px;
-}
-
 tbody tr.hovered td {
   background: var(--hover);
 }

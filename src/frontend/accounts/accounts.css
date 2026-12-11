@@ -10,14 +10,6 @@
   gap: 5px;
 }
 
-.account-table th.num {
-  width: 180px;
-}
-
-.account-table th.actions {
-  width: 120px;
-}
-
 .row-actions {
   position: relative;
   z-index: 1;

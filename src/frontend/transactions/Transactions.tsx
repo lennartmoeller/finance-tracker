@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDown,
@@ -85,11 +92,14 @@ export type Row<P extends Part = Part> = Labelled &
 
 type Side = { row: Row; fields: () => Field[] };
 
+// Without fill a column is as wide as its widest content; fill columns share the rest, each at least its minimum in pixels or its widest content.
 type Column<P extends Part> = {
   name: string;
-  width?: string;
+  fill?: number | "content";
   className?: string;
   text: (row: Row<P>) => string | null | undefined;
+  // The text whose length ranks a row for measuring, where the cell shows more than its filter text.
+  measure?: (row: Row<P>) => string;
   cell?: (row: Row<P>) => ReactNode;
   order?: (row: Row<P>) => number | string;
 };
@@ -129,7 +139,6 @@ const named = ({ icon }: Row, text: ReactNode) => (
 
 const dateColumn: Column<Part> = {
   name: "Date",
-  width: "116px",
   className: "muted",
   text: ({ part }) => formatDate(part.date),
   order: ({ part }) => part.date,
@@ -137,6 +146,7 @@ const dateColumn: Column<Part> = {
 
 const descriptionColumn: Column<Part> = {
   name: "Description",
+  fill: 250,
   className: "muted",
   text: (row) => unlessTransfer(row, row.part.description),
   cell: (row) =>
@@ -145,7 +155,6 @@ const descriptionColumn: Column<Part> = {
 
 const amountColumn: Column<Part> = {
   name: "Amount",
-  width: "136px",
   className: "num",
   text: ({ part }) => part.amount && formatPlainAmount(part.amount),
   cell: ({ part, merged }) =>
@@ -157,10 +166,20 @@ const amountColumn: Column<Part> = {
   order: ({ part, merged }) => Number(part.amount ?? 0) * (merged ? -1 : 1),
 };
 
-const accountColumn = (marksProbable: boolean): Column<Part> => ({
+const accountColumn = (
+  marksProbable: boolean,
+  fill?: "content",
+): Column<Part> => ({
   name: "Account",
-  width: "260px",
+  ...(fill && { fill }),
   text: ({ account }) => accountText(account),
+  measure: ({ account, partner, suggested, probableTransfer }) =>
+    [
+      account.name,
+      partner?.row.account.name ??
+        (marksProbable &&
+          (suggested?.row.account.name ?? probableTransfer?.bank)),
+    ].join(" "),
   cell: (row) => {
     const own = <AccountName account={row.account} />;
     if (row.partner) {
@@ -250,18 +269,17 @@ const cashKind: Kind<CashTransaction> = {
     accountColumn(false),
     {
       name: "Brand",
-      width: "150px",
       text: ({ brand }) => brand?.name,
       cell: (row) => row.brand && named(row, row.brand.name),
     },
     {
       name: "Category",
-      width: "140px",
       text: ({ categoryPath }) => categoryPath,
       cell: ({ category }) => category?.name,
     },
     {
       name: "Counterparty",
+      fill: 250,
       text: ({ part }) => part.counterparty,
     },
     descriptionColumn,
@@ -318,13 +336,11 @@ const depotKind: Kind<DepotTransaction> = {
     accountColumn(false),
     {
       name: "Security",
-      width: "30%",
       text: ({ title, part }) => `${title ?? ""} ${part.isin}`,
       cell: (row) => named(row, row.title),
     },
     {
       name: "Type",
-      width: "120px",
       text: ({ part }) => capitalized(part.type),
       cell: ({ part }) => (
         <span className="type-badge">{capitalized(part.type)}</span>
@@ -333,7 +349,6 @@ const depotKind: Kind<DepotTransaction> = {
     descriptionColumn,
     {
       name: "Quantity",
-      width: "100px",
       className: "num",
       text: ({ part }) => part.quantity && formatPlainQuantity(part.quantity),
       cell: ({ part }) => quantityOf(part),
@@ -354,7 +369,7 @@ const transfersKind: Kind<CashTransaction> = {
   shown: cashShown,
   lists: ({ partner, probableTransfer }) =>
     partner ? partner.row.cash !== null : probableTransfer !== null,
-  columns: [dateColumn, accountColumn(true), amountColumn],
+  columns: [dateColumn, accountColumn(true, "content"), amountColumn],
   fields: cashKind.fields,
 };
 
@@ -425,6 +440,7 @@ type Item<P extends Part> = { month: string } | { row: Row<P> };
 type Searched<P extends Part> = { row: Row<P>; texts: string[] };
 
 const headHeight = 64;
+const measuredTexts = 50;
 const monthHeight = 30;
 const rowHeight = 32;
 
@@ -498,6 +514,38 @@ function TransactionList<P extends Part>({
     };
   }, [data, columns, kind]);
   const inScope = useMemo(() => mergedTransfers(searched).length, [searched]);
+
+  // The list renders only the rows in view, so the browser lays out a hidden sample of each column's longest texts over the whole tab to size it.
+  const samples = useMemo(() => {
+    const picked = new Set<Row<P>>();
+    for (const { fill, text, measure = text } of columns) {
+      if (typeof fill === "number") continue;
+      const byText = new Map<string, Row<P>>();
+      for (const { row } of searched) {
+        const key = measure(row) ?? "";
+        if (!byText.has(key)) byText.set(key, row);
+      }
+      for (const [, row] of [...byText]
+        .sort(([a], [b]) => b.length - a.length)
+        .slice(0, measuredTexts))
+        picked.add(row);
+    }
+    return [...picked];
+  }, [searched, columns]);
+  const measured = useRef<HTMLTableElement>(null);
+  const [widths, setWidths] = useState<number[]>([]);
+  useLayoutEffect(() => {
+    setWidths(
+      [...(measured.current?.querySelectorAll("thead th") ?? [])].map((th) =>
+        Math.ceil(th.getBoundingClientRect().width),
+      ),
+    );
+  }, [samples]);
+  const minWidth = columns.reduce(
+    (sum, { fill }, index) =>
+      sum + (typeof fill === "number" ? fill : (widths[index] ?? 0)),
+    0,
+  );
 
   const filterOf = (name: string) => route.filters[paramOf(name)] ?? "";
   const regexOf = (name: string) => {
@@ -635,10 +683,46 @@ function TransactionList<P extends Part>({
     <>
       {searched.length ? (
         <div className="scroll" ref={scrollBox}>
-          <table>
+          <div className="measure" aria-hidden>
+            <table ref={measured}>
+              <thead>
+                <tr>
+                  {columns.map(({ name, className }) => (
+                    <th key={name} className={className}>
+                      <span className="sort">
+                        {name}
+                        <ArrowDown />
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {samples.map((row) => (
+                  <tr key={row.id}>
+                    {columns.map(({ name, className, fill, text, cell }) => (
+                      <td key={name} className={className}>
+                        {typeof fill === "number"
+                          ? null
+                          : cell
+                            ? cell(row)
+                            : text(row)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <table className="fixed" style={{ minWidth }}>
             <colgroup>
-              {columns.map(({ name, width }) => (
-                <col key={name} style={{ width }} />
+              {columns.map(({ name, fill }, index) => (
+                <col
+                  key={name}
+                  style={{
+                    width: fill === undefined ? widths[index] : undefined,
+                  }}
+                />
               ))}
             </colgroup>
             <thead>
