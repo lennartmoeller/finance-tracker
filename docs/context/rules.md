@@ -451,3 +451,24 @@ A transaction with a brand, a side of a confirmed transfer and a depot transacti
 **Rejected alternative:** a section "Suggestions" after the fields, with the brand suggestion's rule chip, its count and links to its transactions and its panel, the first version; a dismissed one showing in no transaction's panel.
 
 **Rejected alternative:** setting a brand and a category in the transaction's panel, drawn in the first mockup, which the maintainer moved into the Rules view.
+
+## A read fetches missing logos without waiting for them
+
+**Id:** 8db41c3b-3016-4420-a7aa-4fc63b15e978
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision of 2026-12-11 after slow saves in production, with timings of the reads there
+**Verification:** corroborated — — in production on 2026-12-11 a read took 4.4 s while it waited for a brand's logo and about 1 s otherwise; locally a read right after creating a brand without a stored logo answered in 0.14 s
+**See:** rules.md#logos-follow-their-brand — 430d123a-4fbd-4d7c-9bb7-b2c99e6e547f — as of 2026-12-11
+
+`transaction.list` and `brand.list` start fetching the logos of brand domains and securities without a stored answer from Logo.dev and answer without waiting; concurrent reads share one run, and what it stores shows from the next read on.
+A logo Logo.dev does not answer in time, or answers is not ready yet with status 202, is asked for again on the next read.
+
+**Reason:** the frontend reloads every list after each save, and a read that waited for a new brand's logo took up to 5 s for the lookup and 5 s for the image, again on every later save while Logo.dev kept the logo not ready, which made creating a brand and dismissing a brand suggestion slow.
+
+**Rejected alternative:** a saving state in the interface alone, which shows the wait but leaves it as long.
+
+**Rejected alternative:** reloading only the lists a change touches, which makes a dismissal instant but needs a reload per list in the frontend's data layer, while a brand's save still reloads the transactions its rules label.
+
+**Consequence:** a new brand shows its letter tile until a later read, after the next save or a page reload, brings its logo.

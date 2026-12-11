@@ -79,10 +79,17 @@ async function fetchMissing(db: Pool, secretKey: string) {
 
 let fetching: Promise<void> | undefined;
 
+// A read starts the fetch and answers without waiting, since Logo.dev can take seconds or answer that a logo is not ready yet; the next read shows what it stored.
 // Concurrent reads share one run, so together they stay within Logo.dev's limit.
 export function fetchMissingLogos(db: Pool, secretKey: string) {
-  fetching ??= fetchMissing(db, secretKey).finally(() => {
-    fetching = undefined;
-  });
-  return fetching;
+  fetching ??= fetchMissing(db, secretKey)
+    .catch((error: unknown) => {
+      console.warn(
+        "Fetching the missing logos failed, retried on the next read:",
+        error,
+      );
+    })
+    .finally(() => {
+      fetching = undefined;
+    });
 }

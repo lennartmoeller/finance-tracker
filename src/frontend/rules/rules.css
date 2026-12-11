@@ -151,8 +151,17 @@
   cursor: pointer;
 }
 
-.brand-options button:hover {
+.brand-options button:hover:enabled {
   background: var(--hover);
+}
+
+.brand-options button:disabled {
+  cursor: default;
+}
+
+.brand-options .pending {
+  margin-left: auto;
+  color: var(--muted);
 }
 
 .brand-options p {

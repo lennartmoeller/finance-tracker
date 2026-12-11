@@ -71,8 +71,8 @@ const handler = new RPCHandler(
     },
     sync: os.sync.handler(({ input }) => sync(db, input)),
     transaction: {
-      list: os.transaction.list.handler(async () => {
-        await fetchMissingLogos(db, LOGO_DEV_SECRET_KEY);
+      list: os.transaction.list.handler(() => {
+        fetchMissingLogos(db, LOGO_DEV_SECRET_KEY);
         return listTransactions(db);
       }),
     },
@@ -86,8 +86,8 @@ const handler = new RPCHandler(
       ),
     },
     brand: {
-      list: os.brand.list.handler(async () => {
-        await fetchMissingLogos(db, LOGO_DEV_SECRET_KEY);
+      list: os.brand.list.handler(() => {
+        fetchMissingLogos(db, LOGO_DEV_SECRET_KEY);
         return listBrands(db);
       }),
       create: os.brand.create.handler(({ input }) => createBrand(db, input)),
