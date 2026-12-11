@@ -31,6 +31,10 @@ const syncInput = z.object({
 
 export type SyncInput = z.infer<typeof syncInput>;
 
+const logoUrls = z.object({ light: z.string(), dark: z.string() });
+
+export type LogoUrls = z.infer<typeof logoUrls>;
+
 const cashTransaction = z.object({
   date: z.iso.date(),
   amount: decimal,
@@ -46,7 +50,7 @@ const depotTransaction = z.object({
   date: z.iso.date(),
   isin: z.string(),
   securityName: z.string(),
-  securityLogo: z.string().nullable(),
+  securityLogo: logoUrls.nullable(),
   type: z.enum(["trade", "reinvestment", "fee", "tax", "distribution"]),
   quantity: decimal.nullable(),
   amount: decimal.nullable(),
@@ -100,7 +104,7 @@ const brand = z.object({
   id: z.int(),
   name: z.string().trim(),
   domain: z.string(),
-  logo: z.string().nullable(),
+  logo: logoUrls.nullable(),
   rules: z.array(rule),
 });
 

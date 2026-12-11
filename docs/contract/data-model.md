@@ -93,7 +93,8 @@ erDiagram
     integer id PK
     text domain FK "optional, unique, instead of an isin"
     text isin FK "optional, unique, instead of a domain"
-    bytea image "optional: a 256-pixel PNG"
+    bytea image "optional: a 256-pixel PNG for a light background"
+    bytea dark_image "optional, together with image: the same for a dark background"
   }
   settings {
     boolean id PK "true: the installation's one row"

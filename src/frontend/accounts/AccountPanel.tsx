@@ -146,7 +146,7 @@ function NewAccount({ accounts, onChange, onClose }: Props) {
         options={banksWithAccounts.map((option) => [
           option.name,
           <>
-            <img className="bank" src={option.logo} alt="" />
+            <img className="logo" src={option.logo} alt="" />
             {option.name}
           </>,
         ])}

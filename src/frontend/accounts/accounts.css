@@ -22,7 +22,7 @@ tr.closed td {
   color: var(--faint);
 }
 
-tr.closed .bank {
+tr.closed .logo {
   opacity: 0.5;
 }
 

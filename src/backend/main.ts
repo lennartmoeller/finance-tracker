@@ -25,7 +25,7 @@ import {
   listDismissedBrandSuggestions,
   removeDismissedBrandSuggestion,
 } from "./dismissed-brand-suggestions.ts";
-import { fetchMissingLogos, logoIdOf, storedLogo } from "./logos.ts";
+import { fetchMissingLogos, requestedLogo, storedLogo } from "./logos.ts";
 import { fillPrices, listPrices } from "./prices.ts";
 import { readSettings, updateSettings } from "./settings.ts";
 import { sync } from "./sync.ts";
@@ -131,8 +131,8 @@ const handler = new RPCHandler(
 );
 
 async function respond(request: IncomingMessage, response: ServerResponse) {
-  const logoId = logoIdOf(request.url);
-  if (logoId === undefined) {
+  const logo = requestedLogo(request.url);
+  if (!logo) {
     const { matched } = await handler.handle(request, response, {
       prefix: "/rpc",
       context: { authorization: request.headers.authorization },
@@ -144,7 +144,7 @@ async function respond(request: IncomingMessage, response: ServerResponse) {
     response.writeHead(401).end();
     return;
   }
-  const image = await storedLogo(db, logoId);
+  const image = await storedLogo(db, logo);
   if (!image) {
     response.writeHead(404).end();
     return;

@@ -27,7 +27,7 @@ import "./securities.css";
 type Security = {
   isin: string;
   name: string;
-  logo: string | null;
+  logo: DepotTransaction["securityLogo"];
   transactions: DepotTransaction[];
   shares: string;
   figures: DepotFigures | null;
@@ -184,7 +184,7 @@ function Analysis({
             <>
               <ChevronRight />
               <span className="named" aria-current="page">
-                <Logo src={selected.logo} name={selected.name} />
+                <Logo urls={selected.logo} name={selected.name} />
                 <span>{selected.name}</span>
               </span>
             </>
@@ -266,7 +266,7 @@ function SecurityTable({
                         ?.fill,
                     }}
                   />
-                  <Logo src={logo} name={name} />
+                  <Logo urls={logo} name={name} />
                   <span>{name}</span>
                 </a>
               </td>

@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { Pool } from "pg";
 import type { Brand, RuleInput } from "@finance-tracker/shared/contract";
 import { withApiErrors } from "./database-errors.ts";
-import { logoRoute } from "./logos.ts";
+import { logoPaths } from "./logos.ts";
 import { rulesOf, savedRules } from "./rules.ts";
 
 type Saved = Pick<Brand, "name" | "domain"> & { rules: RuleInput[] };
@@ -13,11 +13,10 @@ const brandNotFound = () =>
 export const listBrands = async (db: Pool) =>
   (
     await db.query<Brand>(
-      `select brands.id, brands.name, brands.domain, $1::text || logos.id as logo, ${rulesOf("brand_id", "brands")}
+      `select brands.id, brands.name, brands.domain, ${logoPaths("logos")} as logo, ${rulesOf("brand_id", "brands")}
       from brands
-      left join logos on logos.domain = brands.domain and logos.image is not null
+      left join logos on logos.domain = brands.domain
       order by brands.id`,
-      [logoRoute],
     )
   ).rows;
 

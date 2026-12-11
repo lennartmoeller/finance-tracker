@@ -12,7 +12,7 @@ export function AccountName({
   const logo = bankLogo(account.bank);
   return (
     <span className="named">
-      {logo && <img className="bank" src={logo} alt="" />}
+      {logo && <img className="logo" src={logo} alt="" />}
       <span>
         {account.name}
         {children}

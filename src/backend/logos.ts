@@ -2,21 +2,29 @@ import type { Pool } from "pg";
 
 type Identifier = { domain: string } | { isin: string };
 
-export const logoRoute = "/logos/";
+const logoRoute = "/logos/";
+const logoPath = new RegExp(`^${logoRoute}(\\d+)(/dark)?$`);
 // Logo.dev's free plan allows 5 concurrent API requests.
 const concurrentRequests = 5;
 const timeout = 5000;
 
-export function logoIdOf(url = "") {
-  const id = url.startsWith(logoRoute) ? url.slice(logoRoute.length) : "";
-  return /^\d+$/.test(id) ? Number(id) : undefined;
+// The paths of a joined logos row's light and dark image, null while it holds none.
+export const logoPaths = (logos: string) =>
+  `case when ${logos}.image is not null then json_build_object('light', '${logoRoute}' || ${logos}.id, 'dark', '${logoRoute}' || ${logos}.id || '/dark') end`;
+
+export function requestedLogo(url = "") {
+  const match = logoPath.exec(url);
+  return match && { id: Number(match[1]), dark: match[2] !== undefined };
 }
 
-export const storedLogo = async (db: Pool, id: number) =>
+export const storedLogo = async (
+  db: Pool,
+  { id, dark }: { id: number; dark: boolean },
+) =>
   (
     await db.query<{ image: Buffer | null }>(
-      "select image from logos where id = $1",
-      [id],
+      "select case when $2 then dark_image else image end as image from logos where id = $1",
+      [id, dark],
     )
   ).rows[0]?.image ?? undefined;
 
@@ -28,19 +36,26 @@ async function download(identifier: Identifier, secretKey: string) {
       signal: AbortSignal.timeout(timeout),
     },
   );
-  if (lookup.status === 404) return { ...identifier, image: null };
+  if (lookup.status === 404)
+    return { ...identifier, image: null, darkImage: null };
   if (lookup.status !== 200)
     throw new Error(`Logo.dev answered ${lookup.status.toString()}.`);
   const { data } = (await lookup.json()) as { data: { url: string } };
-  const url = new URL(data.url);
-  url.searchParams.set("format", "png");
-  url.searchParams.set("size", "256");
-  const image = await fetch(url, { signal: AbortSignal.timeout(timeout) });
-  if (!image.ok)
-    throw new Error(`The logo download answered ${image.status.toString()}.`);
+  // Logo.dev's dark theme lightens a dark logo on a transparent background, so it stays visible in the dark theme.
+  const png = async (theme: "light" | "dark") => {
+    const url = new URL(data.url);
+    url.searchParams.set("format", "png");
+    url.searchParams.set("size", "256");
+    url.searchParams.set("theme", theme);
+    const image = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+    if (!image.ok)
+      throw new Error(`The logo download answered ${image.status.toString()}.`);
+    return Buffer.from(await image.arrayBuffer()).toString("base64");
+  };
   return {
     ...identifier,
-    image: Buffer.from(await image.arrayBuffer()).toString("base64"),
+    image: await png("light"),
+    darkImage: await png("dark"),
   };
 }
 
@@ -68,9 +83,9 @@ async function fetchMissing(db: Pool, secretKey: string) {
       return [];
     });
     await db.query(
-      `insert into logos (domain, isin, image)
-      select domain, isin, decode(image, 'base64')
-      from jsonb_to_recordset($1::jsonb) as logo(domain text, isin text, image text)
+      `insert into logos (domain, isin, image, dark_image)
+      select domain, isin, decode(image, 'base64'), decode("darkImage", 'base64')
+      from jsonb_to_recordset($1::jsonb) as logo(domain text, isin text, image text, "darkImage" text)
       on conflict do nothing`,
       [JSON.stringify(fetched)],
     );

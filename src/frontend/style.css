@@ -5,6 +5,7 @@
   --hover: light-dark(#f0f0f3, #2a2a31);
   --selected: light-dark(#ececf0, #313139);
   --border: light-dark(#e7e7eb, #2f2f37);
+  --border-faint: light-dark(rgba(231, 231, 235, 0.45), rgba(47, 47, 55, 0.45));
   --border-strong: light-dark(#d2d2d9, #3e3e47);
   --text: light-dark(#18181b, #f4f4f5);
   --muted: light-dark(#6b6b76, #a1a1aa);
@@ -27,10 +28,9 @@
   --danger-text: light-dark(#b42318, #ff9592);
   --letter: light-dark(#ececf0, #34343c);
   --skeleton: light-dark(#ededf1, #2a2a31);
-  --logo-shadow: 0 1px 3px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.6));
+  --switch-shadow: 0 1px 3px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.6));
   --shadow: 0 12px 32px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.5));
   --card-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.04));
-  --logo-backdrop: light-dark(#ffffff, #ffffff);
   --regex-anchor: light-dark(#1d5fb0, #6aa8f0);
   --regex-group: light-dark(#c2410c, #fb923c);
   --regex-class: light-dark(#15803d, #4ade80);
@@ -57,6 +57,10 @@ body {
 button {
   font: inherit;
   color: inherit;
+}
+
+code {
+  font-family: ui-monospace, Menlo, monospace;
 }
 
 a {
@@ -223,7 +227,7 @@ a {
 
 .show-switch a[aria-current="true"] {
   background: var(--raised);
-  box-shadow: var(--logo-shadow);
+  box-shadow: var(--switch-shadow);
   color: var(--text);
 }
 
@@ -233,6 +237,8 @@ a {
   right: 0;
   bottom: 0;
   z-index: 5;
+  display: flex;
+  flex-direction: column;
   width: 380px;
   overflow: auto;
   border-left: 1px solid var(--border);
@@ -248,10 +254,17 @@ a {
   border-bottom: 1px solid var(--border);
 }
 
+.panel-buttons {
+  display: flex;
+  flex: none;
+  align-self: center;
+  align-items: center;
+  gap: 4px;
+}
+
 .panel-head .logo {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
   font-size: 18px;
 }
 
@@ -309,8 +322,7 @@ a {
   min-width: 0;
 }
 
-/* Only text clips: a nested name, such as each account of a transfer, would cut its logo's shadow into a grey box. */
-.named > span:not(.named) {
+.named > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,30 +332,17 @@ a {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  background: var(--logo-backdrop);
-  box-shadow: var(--logo-shadow);
+  width: 18px;
+  height: 18px;
   object-fit: contain;
 }
 
 .logo.letter {
+  border-radius: 25%;
   background: var(--letter);
-  box-shadow: none;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-}
-
-.bank {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: var(--logo-backdrop);
-  box-shadow: var(--logo-shadow);
-  object-fit: contain;
 }
 
 .none {
@@ -716,7 +715,7 @@ tbody tr.selected td {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  height: 24px;
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -732,17 +731,6 @@ tbody tr.selected td {
 
 .rule-chip .and {
   color: var(--faint);
-}
-
-.rule-chip .logo {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  font-size: 8px;
-}
-
-.rule-chip code {
-  font-family: ui-monospace, Menlo, monospace;
 }
 
 .field-message {

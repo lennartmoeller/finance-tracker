@@ -9,11 +9,11 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `account.update` | Browser extension, frontend | Changes an account's name, start balance and closed mark |
 | `account.remove` | Browser extension, frontend | Removes an account with its transactions |
 | `sync` | Browser extension, frontend | Ingests an account's raw transactions from a sync or an upload, as [Ingestion](./ingestion.md) shows |
-| `transaction.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every normalized transaction, newest first, with its security's name and logo path, the transaction on another account it forms a transfer with and that transfer's proof or pin, its "not a transfer" mark, its probable transfer partner or named bank, and otherwise the brand and category its [rules](./rules.md) assign |
+| `transaction.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every normalized transaction, newest first, with its security's name and light and dark logo path, the transaction on another account it forms a transfer with and that transfer's proof or pin, its "not a transfer" mark, its probable transfer partner or named bank, and otherwise the brand and category its [rules](./rules.md) assign |
 | `transfer.pin` | Frontend | Pins two transactions of opposite equal amounts on two accounts together as a transfer |
 | `transfer.exclude` | Frontend | Marks transactions as no transfer |
 | `transfer.release` | Frontend | Removes the pins and marks of transactions, handing them back to the automatic pairing |
-| `brand.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every brand with its domain, logo path and rules |
+| `brand.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every brand with its domain, light and dark logo path and rules |
 | `brand.create` | Frontend | Creates a brand from its name and domain, with its rules, and returns its id |
 | `brand.update` | Frontend | Changes a brand's name, domain and rules |
 | `brand.remove` | Frontend | Removes a brand with its rules and logo |
@@ -29,4 +29,4 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `settings.get` | Frontend | Reads the installation's settings, none until first saved |
 | `settings.update` | Frontend | Saves the installation's settings |
 
-Beside the procedures, `GET /logos/<id>` serves a stored logo, as [Logos](./logos.md) shows.
+Beside the procedures, `GET /logos/<id>` serves a stored logo for a light background and `GET /logos/<id>/dark` for a dark one, as [Logos](./logos.md) shows.

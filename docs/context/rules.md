@@ -472,3 +472,28 @@ A logo Logo.dev does not answer in time, or answers is not ready yet with status
 **Rejected alternative:** reloading only the lists a change touches, which makes a dismissal instant but needs a reload per list in the frontend's data layer, while a brand's save still reloads the transactions its rules label.
 
 **Consequence:** a new brand shows its letter tile until a later read, after the next save or a page reload, brings its logo.
+
+## Logos show without a tile, in a dark version for the dark theme
+
+**Id:** 9496fab6-9a9e-43e7-891d-f265e186e3c8
+**Type:** decision
+**Type:** constraint
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision of 2026-12-11 in a design conversation, after a mockup of every stored logo in both themes
+**Verification:** corroborated — locally on 2026-12-11: Logo.dev's theme=dark changed exactly the seven dark marks on a transparent background (Apple twice, Adidas, OpenAI, Sparkasse, Espresso House, Take-Two) and returned the other 39 logos unchanged
+**Revisit when:** Logo.dev drops or changes its theme parameter, or a logo shows wrong in one theme
+**See:** rules.md#logos-follow-their-brand — 430d123a-4fbd-4d7c-9bb7-b2c99e6e547f — as of 2026-12-11
+**See:** rules.md#a-read-fetches-missing-logos-without-waiting-for-them — 8db41c3b-3016-4420-a7aa-4fc63b15e978 — as of 2026-12-11
+
+The frontend draws a logo as its image alone, without the white backdrop, rounded corners and shadow it had, and the backend stores each logo twice: Logo.dev's PNG for a light background in `image` and the same download with `theme=dark` in `dark_image`, which the frontend shows while the system theme is dark.
+A check requires both images or neither, and a bank's own `logo.png` carries any backdrop it needs in the file, as Deutsche Bank's white tile does.
+
+**Reason:** the backdrop showed as a thin white line around a logo with transparent rounded corners in the dark theme, such as Landesmusikrat Niedersachsen's, and the shadow drew a grey-edged white square around a logo with a transparent background in the light theme, such as Apple's.
+
+**Rejected alternative:** removing the tile only, in the stylesheet alone, which leaves the dark marks on a transparent background (Apple, Adidas, OpenAI, Take-Two, Sparkasse's brand logo, Espresso House) nearly invisible in the dark theme.
+
+**Rejected alternative:** a `dark_image` that may be missing, with code that fetches it later for logos stored before it, which needs no step at release but keeps that catch-up code for good.
+
+**Consequence:** the logos stored before `dark_image` violate the check, so the release that brings it needs `delete from logos` in production, before the rollout or once the migrate step stops on validating the check; the next read fetches every logo again in both versions.
+Logos with an opaque background show it as delivered, as a square, so some appear as white or coloured squares in the dark theme.
