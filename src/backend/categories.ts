@@ -4,7 +4,9 @@ import type { Category, RuleInput } from "@finance-tracker/shared/contract";
 import { withApiErrors } from "./database-errors.ts";
 import { rulesOf, savedRules } from "./rules.ts";
 
-type Saved = Pick<Category, "parentId" | "name"> & { rules: RuleInput[] };
+type Saved = Pick<Category, "parentId" | "name" | "icon"> & {
+  rules: RuleInput[];
+};
 
 const categoryNotFound = () =>
   new ORPCError("NOT_FOUND", { message: "The category does not exist." });
@@ -12,33 +14,33 @@ const categoryNotFound = () =>
 export const listCategories = async (db: Pool) =>
   (
     await db.query<Category>(
-      `select id, parent_id as "parentId", name, ${rulesOf("category_id", "categories")}
+      `select id, parent_id as "parentId", name, icon, ${rulesOf("category_id", "categories")}
       from categories order by id`,
     )
   ).rows;
 
 export async function createCategory(
   db: Pool,
-  { parentId, name, rules }: Saved,
+  { parentId, name, icon, rules }: Saved,
 ) {
   await withApiErrors(
     db.query(
-      `with owner as (insert into categories (parent_id, name) values ($1, $2) returning id),
-      ${savedRules("category_id", "$3")}`,
-      [parentId, name, JSON.stringify(rules)],
+      `with owner as (insert into categories (parent_id, name, icon) values ($1, $2, $3) returning id),
+      ${savedRules("category_id", "$4")}`,
+      [parentId, name, icon, JSON.stringify(rules)],
     ),
   );
 }
 
 export async function updateCategory(
   db: Pool,
-  { id, parentId, name, rules }: Saved & Pick<Category, "id">,
+  { id, parentId, name, icon, rules }: Saved & Pick<Category, "id">,
 ) {
   const { rowCount } = await withApiErrors(
     db.query(
-      `with owner as (update categories set parent_id = $2, name = $3 where id = $1 returning id),
-      ${savedRules("category_id", "$4")}`,
-      [id, parentId, name, JSON.stringify(rules)],
+      `with owner as (update categories set parent_id = $2, name = $3, icon = $4 where id = $1 returning id),
+      ${savedRules("category_id", "$5")}`,
+      [id, parentId, name, icon, JSON.stringify(rules)],
     ),
   );
   if (!rowCount) throw categoryNotFound();

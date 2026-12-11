@@ -11,6 +11,7 @@ import { exactly } from "../pattern.ts";
 import { PatternInput } from "../PatternInput.tsx";
 import { ruleMatcher } from "../rule-matcher.ts";
 import { transactionsHref } from "../TransactionsLink.tsx";
+import { IconPicker } from "./IconPicker.tsx";
 import { byName } from "./RuleList.tsx";
 
 type Options = [value: string, label: string][];
@@ -20,6 +21,7 @@ type Field<Name extends string> = {
   label: string;
   options?: Options;
   placeholder?: string;
+  icon?: { inherited: string | null };
 };
 
 type Draft = {
@@ -91,6 +93,7 @@ function Control({
   options,
   placeholder,
   pattern,
+  icon,
 }: {
   id: string;
   value: string;
@@ -98,7 +101,17 @@ function Control({
   options?: Options | undefined;
   placeholder?: string | undefined;
   pattern?: true;
+  icon?: { inherited: string | null } | undefined;
 }) {
+  if (icon)
+    return (
+      <IconPicker
+        id={id}
+        value={value}
+        inherited={icon.inherited}
+        onChange={onChange}
+      />
+    );
   if (pattern)
     return (
       <PatternInput
@@ -192,7 +205,7 @@ export function OwnerForm<Name extends string>({
       removal={removal}
       onClose={onClose}
     >
-      {fields.map(({ name, label, options, placeholder }) => (
+      {fields.map(({ name, label, options, placeholder, icon }) => (
         <div key={name}>
           <label className="edit-label" htmlFor={name}>
             {label}
@@ -202,6 +215,7 @@ export function OwnerForm<Name extends string>({
             value={values[name]}
             options={options}
             placeholder={placeholder}
+            icon={icon}
             onChange={(value) => {
               setValues({ ...values, [name]: value });
             }}

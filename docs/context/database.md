@@ -1,6 +1,6 @@
 # Database
 
-Why the schema is one SQL file without an ORM, how pgschema brings the database to it, and why the installation's settings are one row of typed columns.
+Why the schema is one SQL file without an ORM, how pgschema brings the database to it, why the installation's settings are one row of typed columns, and why a category icon's name is checked for its shape only.
 
 ## The schema is one SQL file without an ORM
 
@@ -88,3 +88,23 @@ What the wrapper refuses, the maintainer runs by hand first, as [`CONTRIBUTING.m
 **Rejected alternative:** a key-value table, which keeps every value as text or JSON without a type check.
 
 **Rejected alternative:** an environment variable or Helm value, which the user cannot change in the app.
+
+## A category icon's name is checked for its shape only
+
+**Id:** f91a4502-bc7b-4fe6-8cc5-2a797dfaed3a
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision of 2026-12-11 in a planning Q&A
+**Verification:** corroborated — locally on 2026-12-11: categories_icon_format refused an empty string and 'shopping basket' and accepted 'ShoppingBasket'
+**See:** rules.md#a-category-shows-its-own-lucide-icon-or-else-its-nearest-ancestors — 8a9c561e-848b-4888-9d79-a1a9d7963b16 — as of 2026-12-11
+
+`categories.icon` is optional, and the check `categories_icon_format` and the contract accept only a name shaped like a key of `lucide-react`'s `icons` export, a capital letter followed by letters and digits; only the frontend knows which names exist.
+
+**Reason:** the database refuses malformed values without a list of names that changes with every `lucide-react` update.
+
+**Rejected alternative:** resolving a renamed icon's former name through `lucide-react`'s aliases, which costs 30 KB gzipped more in the icon chunk for a rare case.
+
+**Rejected alternative:** a backend that refuses names Lucide lacks, which makes `lucide-react` a backend dependency and refuses to save a category whose icon a later update dropped.
+
+**Consequence:** after a `lucide-react` update that renames or drops a chosen icon, that category shows no icon, and its panel none chosen, until the user picks one again.

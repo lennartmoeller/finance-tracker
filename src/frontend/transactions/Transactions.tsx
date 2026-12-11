@@ -38,6 +38,7 @@ import {
   type BrandSuggestion,
 } from "../brand-suggestions.ts";
 import { byId } from "../by-id.ts";
+import { CategoryName, categoryIcon } from "../CategoryIcon.tsx";
 import { categoryPath } from "../category-path.ts";
 import { cashFromStart, fromStart } from "../figures.ts";
 import {
@@ -79,6 +80,7 @@ type Labelled = Transaction & {
   brand: Brand | undefined;
   category: Category | undefined;
   categoryPath: string | undefined;
+  categoryIcon: string | null;
   brandSuggestion: BrandSuggestion | undefined;
 };
 
@@ -275,7 +277,8 @@ const cashKind: Kind<CashTransaction> = {
     {
       name: "Category",
       text: ({ categoryPath }) => categoryPath,
-      cell: ({ category }) => category?.name,
+      cell: ({ category, categoryIcon }) =>
+        category && <CategoryName icon={categoryIcon} text={category.name} />,
     },
     {
       name: "Counterparty",
@@ -288,6 +291,7 @@ const cashKind: Kind<CashTransaction> = {
   fields: ({
     part,
     brand,
+    categoryIcon,
     categoryPath,
     transferPartnerId,
     brandSuggestion,
@@ -295,7 +299,12 @@ const cashKind: Kind<CashTransaction> = {
     ...(transferPartnerId === null
       ? ([
           ["Brand", brand?.name],
-          ["Category", categoryPath],
+          [
+            "Category",
+            categoryPath && (
+              <CategoryName icon={categoryIcon} text={categoryPath} />
+            ),
+          ],
         ] satisfies Field[])
       : []),
     [
@@ -486,6 +495,7 @@ function TransactionList<P extends Part>({
           brand: brands.get(transaction.brandId),
           category,
           categoryPath: category && categoryPath(categories, category),
+          categoryIcon: categoryIcon(categories, category),
           brandSuggestion: suggestionOf.get(transaction.id),
         };
         const account = accounts.get(transaction.accountId);

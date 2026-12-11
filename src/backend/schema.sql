@@ -103,8 +103,10 @@ create table categories (
   id integer primary key generated always as identity,
   parent_id integer references categories,
   name text not null,
+  icon text,
   constraint categories_parent_id_name_key unique nulls not distinct (parent_id, name),
-  constraint categories_name_filled check (name <> '')
+  constraint categories_name_filled check (name <> ''),
+  constraint categories_icon_format check (icon ~ '^[A-Z][A-Za-z0-9]*$')
 );
 
 create table rules (

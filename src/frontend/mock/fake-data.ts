@@ -171,17 +171,37 @@ const leaves: [path: string, ...rules: FakeRule[]][] = [
   ["Transport", { brand: "Deutsche Bahn" }, { brand: "Shell" }],
 ];
 
+const icons: Record<string, string> = {
+  "Bank fees": "Landmark",
+  Food: "Utensils",
+  "Food › Groceries": "ShoppingBasket",
+  Housing: "House",
+  "Housing › Utilities": "RetiredIcon",
+  Income: "Wallet",
+  "Personal care": "Sparkles",
+  Shopping: "ShoppingBag",
+  Streaming: "Tv",
+  Subscriptions: "Repeat",
+  Transport: "TrainFront",
+};
+
 const categories: Category[] = [];
 for (const [path, ...rules] of leaves) {
   const leaf = path
     .split(" › ")
-    .reduce<Category | undefined>((parent, name) => {
+    .reduce<Category | undefined>((parent, name, depth, names) => {
       const parentId = parent?.id ?? null;
       const found = categories.find(
         (category) => category.parentId === parentId && category.name === name,
       );
       if (found) return found;
-      const created = { id: categories.length + 1, parentId, name, rules: [] };
+      const created = {
+        id: categories.length + 1,
+        parentId,
+        name,
+        icon: icons[names.slice(0, depth + 1).join(" › ")] ?? null,
+        rules: [],
+      };
       categories.push(created);
       return created;
     }, undefined);

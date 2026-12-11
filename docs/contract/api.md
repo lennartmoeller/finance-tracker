@@ -17,9 +17,9 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `brand.create` | Frontend | Creates a brand from its name and domain, with its rules, and returns its id |
 | `brand.update` | Frontend | Changes a brand's name, domain and rules |
 | `brand.remove` | Frontend | Removes a brand with its rules and logo |
-| `category.list` | Frontend | Lists every category with its parent and rules |
-| `category.create` | Frontend | Creates a category from its name and parent, with its rules |
-| `category.update` | Frontend | Changes a category's name, parent and rules |
+| `category.list` | Frontend | Lists every category with its parent, icon and rules |
+| `category.create` | Frontend | Creates a category from its name, parent and icon, with its rules |
+| `category.update` | Frontend | Changes a category's name, parent, icon and rules |
 | `category.remove` | Frontend | Removes a category with its rules |
 | `dismissedBrandSuggestion.list` | Frontend | Lists the counterparty patterns of the dismissed brand suggestions |
 | `dismissedBrandSuggestion.create` | Frontend | Dismisses a brand suggestion by its counterparty pattern, once per pattern with case ignored |

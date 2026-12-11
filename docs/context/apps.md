@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -392,3 +392,24 @@ Accounts and Securities let the browser's automatic table layout size their colu
 **Rejected alternative:** widths measured over the rows the filters show, which gives the text columns the space a filter frees but shifts every column with each keystroke.
 
 **Consequence:** at a 1,100 px window Cash and Depot scroll sideways, and Securities too while its longest security name needs more than its share beside the donut.
+
+## Category icons load as one lazy chunk of every icon
+
+**Id:** 2dd1b24d-eea2-4271-8063-ad1a7de3bb43
+**Type:** decision
+**Type:** constraint
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decision of 2026-12-11 in a planning Q&A, after build probes of lucide-react 1.89.0 with Vite 8.4.2
+**Verification:** corroborated — by build probes on 2026-12-11: the lazy chunk of lucide-react's icons weighed 727 KB, 185 KB gzipped, beside an unchanged entry; DynamicIcon grew the entry by about 300 KB, 70 KB gzipped, and emitted 2,181 icon chunks; a direct dynamic import of lucide-react grew the entry to 952 KB, 256 KB gzipped
+**Revisit when:** lucide-react drops or reshapes its icons export, or a build shows the icons inside the entry chunk
+**See:** rules.md#a-category-shows-its-own-lucide-icon-or-else-its-nearest-ancestors — 8a9c561e-848b-4888-9d79-a1a9d7963b16 — as of 2026-12-11
+
+`CategoryIcon.tsx` loads `lucide-react`'s `icons` export, every icon, through `icon-set.ts` the first time a category icon or the icon picker shows, and the browser caches the chunk until `lucide-react` changes; an icon appears in its already reserved slot once the chunk has loaded.
+`icon-set.ts` is a module of its own because a dynamic import of `lucide-react` itself, which the frontend also imports statically for its interface icons, makes the bundler merge every icon into the entry chunk.
+
+**Reason:** every page load stays as light as before, one way of loading serves both showing and picking, and the picker searches without further requests.
+
+**Rejected alternative:** Lucide's `DynamicIcon`, its own component for icons by name, which grows the entry by its map from each of 2,506 names to a chunk, loads every shown icon and search result by a request of its own, and emits 2,181 extra build files.
+
+**Consequence:** the first view with a category icon loads 185 KB gzipped once.

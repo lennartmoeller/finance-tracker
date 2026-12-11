@@ -77,6 +77,7 @@ erDiagram
     integer id PK
     integer parent_id FK "optional"
     text name "unique per parent"
+    text icon "optional: the name of an icon of lucide-react"
   }
   rules {
     integer id PK "creation order"

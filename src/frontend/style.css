@@ -268,6 +268,11 @@ a {
   font-size: 18px;
 }
 
+.panel-head .logo > svg {
+  width: 28px;
+  height: 28px;
+}
+
 .panel-title {
   flex: 1;
   min-width: 0;
@@ -335,6 +340,11 @@ a {
   width: 18px;
   height: 18px;
   object-fit: contain;
+}
+
+.logo > svg {
+  width: 16px;
+  height: 16px;
 }
 
 .logo.letter {

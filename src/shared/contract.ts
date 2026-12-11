@@ -114,6 +114,10 @@ const category = z.object({
   id: z.int(),
   parentId: z.int().nullable(),
   name: z.string().trim(),
+  icon: z
+    .string()
+    .regex(/^[A-Z][A-Za-z0-9]*$/)
+    .nullable(),
   rules: z.array(rule),
 });
 
@@ -174,11 +178,13 @@ export const contract = {
   category: {
     list: oc.output(z.array(category)),
     create: oc.input(
-      category.pick({ parentId: true, name: true }).extend({ rules: newRules }),
+      category
+        .pick({ parentId: true, name: true, icon: true })
+        .extend({ rules: newRules }),
     ),
     update: oc.input(
       category
-        .pick({ id: true, parentId: true, name: true })
+        .pick({ id: true, parentId: true, name: true, icon: true })
         .extend({ rules: changedRules }),
     ),
     remove: oc.input(category.pick({ id: true })),

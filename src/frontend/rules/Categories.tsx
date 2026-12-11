@@ -2,6 +2,7 @@ import { FolderTree } from "lucide-react";
 import type { Category } from "@finance-tracker/shared/contract";
 import type { Data } from "../App.tsx";
 import { byId } from "../by-id.ts";
+import { CategoryIcon, CategoryName, categoryIcon } from "../CategoryIcon.tsx";
 import { categoryPath } from "../category-path.ts";
 import { Intro } from "../Intro.tsx";
 import { exactly, literal } from "../pattern.ts";
@@ -27,7 +28,12 @@ const tree = (
 export const categoryKind: Kind<Category> = {
   noun: "category",
   rows: (data) => tree(data, null, 0),
-  name: (category) => category.name,
+  name: (category, data) => (
+    <CategoryName
+      icon={categoryIcon(byId(data.categories), category)}
+      text={category.name}
+    />
+  ),
   filters: (category, data) => {
     const path = categoryPath(byId(data.categories), category);
     return {
@@ -68,10 +74,12 @@ function CategoryPanel({
 }: OwnerPanelProps<Category>) {
   const categories = byId(data.categories);
   const parent = categories.get(category?.parentId ?? null);
+  const icon = categoryIcon(categories, category);
   return (
     <OwnerForm
       transactions={data.transactions}
       title={category?.name ?? "New category"}
+      icon={icon && <CategoryIcon name={icon} />}
       subtitle={parent ? categoryPath(categories, parent) : "Category"}
       fields={[
         { name: "name", label: "Name", placeholder: "Groceries" },
@@ -88,17 +96,24 @@ function CategoryPanel({
               .sort(([, a], [, b]) => a.localeCompare(b)),
           ],
         },
+        {
+          name: "icon",
+          label: "Icon",
+          icon: { inherited: categoryIcon(categories, parent) },
+        },
       ]}
       initial={{
         name: category?.name ?? name,
         parentId: String(category?.parentId ?? ""),
+        icon: category?.icon ?? "",
       }}
       rules={category && isFolder(data, category) ? undefined : rules}
       brands={data.brands}
-      onSave={({ name, parentId }, rules) => {
+      onSave={({ name, parentId, icon }, rules) => {
         const input = {
           name,
           parentId: parentId ? Number(parentId) : null,
+          icon: icon || null,
           rules,
         };
         return onChange((api) =>
