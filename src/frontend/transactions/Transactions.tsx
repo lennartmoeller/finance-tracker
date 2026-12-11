@@ -5,29 +5,34 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
+  EyeOff,
   Inbox,
+  Lightbulb,
 } from "lucide-react";
 import {
   groupAccountNumber,
   iban,
 } from "@finance-tracker/shared/account-number";
-import {
-  accountType,
-  type Account,
-  type Brand,
-  type CashTransaction,
-  type Category,
-  type DepotTransaction,
-  type Transaction,
+import type {
+  Account,
+  Brand,
+  CashTransaction,
+  Category,
+  DepotTransaction,
+  Transaction,
 } from "@finance-tracker/shared/contract";
 import { decimalSum } from "@finance-tracker/shared/decimal";
 import { AccountName } from "../AccountName.tsx";
 import { accountText } from "../account-text.ts";
 import type { Change, Data, Loading } from "../App.tsx";
 import { bankLogo } from "../banks.ts";
+import {
+  brandSuggestions,
+  type BrandSuggestion,
+} from "../brand-suggestions.ts";
 import { byId } from "../by-id.ts";
 import { categoryPath } from "../category-path.ts";
-import { fromStart } from "../figures.ts";
+import { cashFromStart, fromStart } from "../figures.ts";
 import {
   capitalized,
   formatAmount,
@@ -44,7 +49,7 @@ import { Loaded, SkeletonRows } from "../Loaded.tsx";
 import { Logo } from "../Logo.tsx";
 import { pattern } from "../pattern.ts";
 import { PatternInput } from "../PatternInput.tsx";
-import { href, type Route, type Show, type Sort } from "../route.ts";
+import { href, type Route, type Sort, type TransactionTab } from "../route.ts";
 import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
 import {
@@ -52,7 +57,6 @@ import {
   type Field,
   type PanelSide,
 } from "./TransactionPanel.tsx";
-import { SuggestionsSection } from "./SuggestionsSection.tsx";
 import { probableText, TransferSection } from "./TransferSection.tsx";
 import "./transactions.css";
 
@@ -68,6 +72,7 @@ type Labelled = Transaction & {
   brand: Brand | undefined;
   category: Category | undefined;
   categoryPath: string | undefined;
+  brandSuggestion: BrandSuggestion | undefined;
 };
 
 export type Row<P extends Part = Part> = Labelled &
@@ -91,6 +96,7 @@ type Column<P extends Part> = {
 
 type Kind<P extends Part> = {
   shown: (transaction: Labelled) => Shown<P> | null;
+  lists: (row: Row<P>) => boolean;
   columns: Column<P>[];
   fields: (row: Row<P>) => Field[];
 };
@@ -151,7 +157,7 @@ const amountColumn: Column<Part> = {
   order: ({ part, merged }) => Number(part.amount ?? 0) * (merged ? -1 : 1),
 };
 
-const accountColumn: Column<Part> = {
+const accountColumn = (marksProbable: boolean): Column<Part> => ({
   name: "Account",
   width: "260px",
   text: ({ account }) => accountText(account),
@@ -168,16 +174,18 @@ const accountColumn: Column<Part> = {
       );
     }
     const bank = row.probableTransfer?.bank;
-    const target = row.suggested ? (
-      <AccountName account={row.suggested.row.account} />
-    ) : (
-      bank && (
-        <span className="named">
-          <img className="bank" src={bankLogo(bank)} alt="" />
-          <span>{bank}?</span>
-        </span>
-      )
-    );
+    const target =
+      marksProbable &&
+      (row.suggested ? (
+        <AccountName account={row.suggested.row.account} />
+      ) : (
+        bank && (
+          <span className="named">
+            <img className="bank" src={bankLogo(bank)} alt="" />
+            <span>{bank}?</span>
+          </span>
+        )
+      ));
     if (!target) return own;
     const arrow = <ArrowRight className="transfer-arrow probable" />;
     return (
@@ -205,18 +213,41 @@ const accountColumn: Column<Part> = {
       </span>
     );
   },
-};
+});
+
+const brandSuggestionLink = ({
+  pattern,
+  dismissed,
+  transactions: { length },
+}: BrandSuggestion) => (
+  <a
+    className="brand-suggestion-link"
+    href={href({
+      view: "rules",
+      tab: "brand-suggestions",
+      show: dismissed ? "dismissed" : null,
+      brandSuggestion: pattern,
+    })}
+    title={`Open the ${dismissed ? "dismissed " : ""}brand suggestion of ${formatCount(length)} ${length === 1 ? "transaction" : "transactions"}`}
+  >
+    {dismissed ? <EyeOff /> : <Lightbulb />}
+    {formatCount(length)}
+  </a>
+);
+
+const cashShown = ({ cash, brand }: Labelled): Shown<CashTransaction> | null =>
+  cash && {
+    part: cash,
+    icon: brand && <Logo src={brand.logo} name={brand.name} />,
+    title: brand?.name ?? cash.counterparty,
+  };
 
 const cashKind: Kind<CashTransaction> = {
-  shown: ({ cash, brand }) =>
-    cash && {
-      part: cash,
-      icon: brand && <Logo src={brand.logo} name={brand.name} />,
-      title: brand?.name ?? cash.counterparty,
-    },
+  shown: cashShown,
+  lists: ({ transferPartnerId }) => transferPartnerId === null,
   columns: [
     dateColumn,
-    accountColumn,
+    accountColumn(false),
     {
       name: "Brand",
       width: "150px",
@@ -231,19 +262,35 @@ const cashKind: Kind<CashTransaction> = {
     },
     {
       name: "Counterparty",
-      text: (row) => unlessTransfer(row, row.part.counterparty),
+      text: ({ part }) => part.counterparty,
     },
     descriptionColumn,
     amountColumn,
   ],
-  fields: ({ part, brand, categoryPath, transferPartnerId }) => [
+  fields: ({
+    part,
+    brand,
+    categoryPath,
+    transferPartnerId,
+    brandSuggestion,
+  }) => [
     ...(transferPartnerId === null
       ? ([
           ["Brand", brand?.name],
           ["Category", categoryPath],
         ] satisfies Field[])
       : []),
-    ["Counterparty", part.counterparty],
+    [
+      "Counterparty",
+      brandSuggestion ? (
+        <span className="named">
+          <span>{part.counterparty}</span>
+          {brandSuggestionLink(brandSuggestion)}
+        </span>
+      ) : (
+        part.counterparty
+      ),
+    ],
     ...(part.counterpartyIban
       ? ([
           [
@@ -265,9 +312,10 @@ const depotKind: Kind<DepotTransaction> = {
       icon: <Logo src={depot.securityLogo} name={depot.securityName} />,
       title: depot.securityName,
     },
+  lists: () => true,
   columns: [
     dateColumn,
-    accountColumn,
+    accountColumn(false),
     {
       name: "Security",
       width: "30%",
@@ -302,32 +350,24 @@ const depotKind: Kind<DepotTransaction> = {
   ],
 };
 
+const transfersKind: Kind<CashTransaction> = {
+  shown: cashShown,
+  lists: ({ partner, probableTransfer }) =>
+    partner ? partner.row.cash !== null : probableTransfer !== null,
+  columns: [dateColumn, accountColumn(true), amountColumn],
+  fields: cashKind.fields,
+};
+
 type TransactionsRoute = Extract<Route, { view: "transactions" }>;
 
-const tabHref = (tab: Account["type"]) =>
+const tabHref = (tab: TransactionTab) =>
   href({ view: "transactions", tab, filters: {}, sort: null, show: null });
 
-const transferChoices: [Show | null, string][] = [
-  [null, "All"],
+const tabs: [TransactionTab, string][] = [
+  ["cash", "Cash"],
+  ["depot", "Depot"],
   ["transfers", "Transfers"],
-  ["probable", "Probable"],
-  ["no-transfers", "No transfers"],
 ];
-
-const gapChoices: [Show, string][] = [
-  ["no-brand", "No brand"],
-  ["no-category", "No category"],
-];
-
-const shownBy = (show: Show | null) => (row: Row) =>
-  show === null ||
-  (show === "transfers"
-    ? row.partner !== undefined
-    : row.partner === undefined &&
-      (show === "no-transfers" ||
-        (show === "probable" && row.probableTransfer !== null) ||
-        (show === "no-brand" && row.brand === undefined) ||
-        (show === "no-category" && row.category === undefined)));
 
 export function Transactions({
   loading,
@@ -343,39 +383,35 @@ export function Transactions({
       <header className="page-head">
         <h1>Transactions</h1>
         <Tabs
-          tabs={accountType.options.map((type) => [
-            tabHref(type),
-            capitalized(type),
-          ])}
+          tabs={tabs.map(([tab, label]) => [tabHref(tab), label])}
           value={tabHref(route.tab)}
         />
-        <ShowSwitch
-          choices={[
-            ...transferChoices,
-            ...(route.tab === "cash" ? gapChoices : []),
-          ].map(([show, label]) => [href({ ...route, show }), label])}
-          value={href(route)}
-        />
+        {route.tab === "transfers" && (
+          <div className="head-actions">
+            <ShowSwitch
+              choices={[
+                [href({ ...route, show: null }), "All"],
+                [href({ ...route, show: "confirmed" }), "Confirmed"],
+                [href({ ...route, show: "unconfirmed" }), "Unconfirmed"],
+              ]}
+              value={href(route)}
+            />
+          </div>
+        )}
       </header>
       <div className="content">
         <Loaded loading={loading} skeleton={<SkeletonRows count={14} />}>
-          {(data) =>
-            route.tab === "cash" ? (
-              <TransactionList
-                kind={cashKind}
-                data={data}
-                route={route}
-                onChange={onChange}
-              />
-            ) : (
-              <TransactionList
-                kind={depotKind}
-                data={data}
-                route={route}
-                onChange={onChange}
-              />
-            )
-          }
+          {(data) => {
+            const list = { data, route, onChange };
+            switch (route.tab) {
+              case "cash":
+                return <TransactionList kind={cashKind} {...list} />;
+              case "depot":
+                return <TransactionList kind={depotKind} {...list} />;
+              case "transfers":
+                return <TransactionList kind={transfersKind} {...list} />;
+            }
+          }}
         </Loaded>
       </div>
     </>
@@ -417,6 +453,15 @@ function TransactionList<P extends Part>({
     const accounts = byId(data.accounts);
     const brands = byId(data.brands);
     const categories = byId(data.categories);
+    const start = data.settings.transactionsStart;
+    const suggestionOf = new Map(
+      brandSuggestions(
+        cashFromStart(data.transactions, start),
+        data.dismissedBrandSuggestions,
+      ).flatMap((suggestion) =>
+        suggestion.transactions.map(({ id }) => [id, suggestion] as const),
+      ),
+    );
     const sides = new Map(
       data.transactions.flatMap((transaction) => {
         const category = categories.get(transaction.categoryId);
@@ -425,6 +470,7 @@ function TransactionList<P extends Part>({
           brand: brands.get(transaction.brandId),
           category,
           categoryPath: category && categoryPath(categories, category),
+          brandSuggestion: suggestionOf.get(transaction.id),
         };
         const account = accounts.get(transaction.accountId);
         const side =
@@ -444,9 +490,9 @@ function TransactionList<P extends Part>({
       sides: [...sides.values()].map(({ row }) => row),
       searched: [...sides.values()].flatMap(({ row: side }) => {
         const shown = kind.shown(side);
-        const start = data.settings.transactionsStart;
         if (!shown || !fromStart(start, shown.part.date)) return [];
         const row: Row<P> = { ...side, ...shown };
+        if (!kind.lists(row)) return [];
         return [{ row, texts: columns.map(({ text }) => text(row) ?? "") }];
       }),
     };
@@ -475,10 +521,10 @@ function TransactionList<P extends Part>({
       : sortOf(name)?.descending
         ? null
         : { column: paramOf(name), descending: true };
-  const shown = shownBy(route.show);
   const matching = searched.filter(
     ({ row, texts }) =>
-      shown(row) &&
+      (route.show === null ||
+        (route.show === "confirmed") === (row.partner !== undefined)) &&
       active.every(([index, regex]) => regex.test(texts[index] ?? "")),
   );
   const merged = mergedTransfers(matching);
@@ -681,13 +727,6 @@ function TransactionList<P extends Part>({
             />
           }
           sides={panelSides(kind, selected)}
-          suggestions={
-            selected.cash &&
-            !selected.brand &&
-            selected.transferPartnerId === null && (
-              <SuggestionsSection id={selected.id} data={data} />
-            )
-          }
           onClose={() => {
             setSelectedId(null);
           }}

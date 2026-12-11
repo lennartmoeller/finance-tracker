@@ -10,10 +10,12 @@ type Owner = { id: number; name: string; rules: Rule[] };
 
 export type OwnerPanelProps<O extends Owner> = {
   owner: O | undefined;
+  name: string;
   rules: RuleInput[];
   data: Data;
   onChange: Change;
   onClose: () => void;
+  onCreated: ((id: number) => void) | undefined;
 };
 
 export type Kind<O extends Owner> = {
@@ -29,7 +31,8 @@ export type Kind<O extends Owner> = {
 export const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name);
 
-export type Editing = { id?: number; rules?: RuleInput[] } | undefined;
+export type Editing =
+  { id?: number; name?: string; rules?: RuleInput[] } | undefined;
 
 export function RuleList<O extends Owner>({
   kind,
@@ -37,6 +40,7 @@ export function RuleList<O extends Owner>({
   editing,
   onEdit,
   onChange,
+  onCreated,
   children,
 }: {
   kind: Kind<O>;
@@ -44,6 +48,7 @@ export function RuleList<O extends Owner>({
   editing: Editing;
   onEdit: (editing: Editing) => void;
   onChange: Change;
+  onCreated?: (id: number) => void;
   children?: ReactNode;
 }) {
   const brands = byId(data.brands);
@@ -90,12 +95,14 @@ export function RuleList<O extends Owner>({
         <kind.OwnerPanel
           key={edited?.id ?? "new"}
           owner={edited}
+          name={editing.name ?? ""}
           rules={edited?.rules ?? editing.rules ?? []}
           data={data}
           onChange={onChange}
           onClose={() => {
             onEdit(undefined);
           }}
+          onCreated={onCreated}
         />
       )}
     </>

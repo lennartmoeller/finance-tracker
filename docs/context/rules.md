@@ -1,6 +1,6 @@
 # Rules
 
-Why brands and categories follow from rules matched in PostgreSQL, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how the Brands tab's suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its suggestion.
+Why brands and categories follow from rules matched in PostgreSQL, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
 
 ## Brands and categories follow from rules, not from labels
 
@@ -245,7 +245,7 @@ A rule's "Matches N transactions" in the Rules editor leaves out the sides of tr
 
 **Id:** f4d34471-f439-485b-98bd-a049d840753d
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-11-18 to 2026-12-07 in the planning dialogues, mockup rounds and clustering probes behind the Brands tab's suggestions
 **Verification:** corroborated — on the local copy of production on 2026-12-07: 196 suggestions holding 1,899 of the 2,309 transactions without a brand, each pattern listing exactly its transactions in PostgreSQL and through the frontend's translation
@@ -253,6 +253,7 @@ A rule's "Matches N transactions" in the Rules editor leaves out the sides of tr
 **See:** rules.md#brands-and-categories-follow-from-rules-not-from-labels — 8232f188-5501-4252-8d44-17b2f41076bb — as of 2026-12-07
 **See:** rules.md#rules-count-no-transfer-side — e28b32cf-e8b0-46bd-a1ee-2ce183247abd — as of 2026-12-07
 **See:** figures.md#the-start-date-bounds-what-the-frontend-lists-and-charts-never-what-is-stored — b3f30235-10b6-44eb-834e-d8193fac9465 — as of 2026-12-07
+**Superseded by:** c18b235b-ba38-4532-9522-7e697037b989
 
 The Brands tab's "Suggestions" lists one cluster per counterparty text, case ignored, that two or more cash transactions from the start date on share, outside transfers and while none of them has a brand; its pattern is the most frequent written form between `^` and `$`, the largest cluster first.
 A transaction marked "probably a transfer" does not count towards the two, but joins a spelling that is a cluster without it.
@@ -278,11 +279,12 @@ A transaction marked "probably a transfer" does not count towards the two, but j
 
 **Id:** ff652392-a68d-46c7-b89d-3b246d34a4fa
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-12-06 and 2026-12-07 in the mockup rounds and the planning dialogue behind the Brands tab's suggestions
 **See:** rules.md#suggestions-are-counterparty-spellings-formed-in-the-frontend — f4d34471-f439-485b-98bd-a049d840753d — as of 2026-12-07
 **See:** rules.md#a-brand-or-category-is-saved-with-its-rules-in-one-statement — b149dad7-2ec1-4900-aa99-906af01fb51b — as of 2026-12-07
+**Superseded by:** 8d0c3381-1cc6-49fa-bc86-961a6829936d
 
 A suggestion's panel adds its pattern as one more counterparty rule: "Add to a brand…" saves a picked brand with it at once and closes the panel, and "New brand…" opens the brand panel that "New brand" opens, with that rule already among its rules, for the user to name the brand and give its domain.
 Nothing is stored with the cluster: the rule stands among the brand's rules like one written by hand, the cluster leaves the suggestions because its transactions now have a brand, and removing the rule lists it again.
@@ -301,48 +303,50 @@ Nothing is stored with the cluster: the rule stands among the brand's rules like
 
 **Consequence:** the first spelling of a new brand takes typing its name and domain, and nothing in the panel confirms an add but the row leaving the list.
 
-## A dismissed suggestion is a stored counterparty pattern
+## A dismissed brand suggestion is a stored counterparty pattern
 
 **Id:** c0496978-a0ba-4e28-b092-7e3f131d249d
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-18 to 2026-12-07 in the mockup rounds and planning dialogues behind the Brands tab's dismissed clusters
+**Source:** maintainer decisions of 2026-11-18 to 2026-12-07 in the mockup rounds and planning dialogues behind dismissing suggestions, and of 2026-12-09 to 2026-12-11 in the review after their first use
 **Verification:** corroborated — on the local copy of production on 2026-12-07: a dismissal of the 271-payment suggestion held across a reload, a second one in lower case stored nothing, and Undo brought back all 196 suggestions
-**Revisit when:** clusters of a shared word come back, whose patterns such as `\mREWE\M` differ from a spelling's
-**See:** rules.md#suggestions-are-counterparty-spellings-formed-in-the-frontend — f4d34471-f439-485b-98bd-a049d840753d — as of 2026-12-08
-**See:** rules.md#a-suggestion-becomes-an-ordinary-rule-of-a-brand — ff652392-a68d-46c7-b89d-3b246d34a4fa — as of 2026-12-08
+**Revisit when:** suggestions of a shared word come back, whose patterns such as `\mREWE\M` differ from a spelling's
+**See:** rules.md#brand-suggestions-are-counterparty-spellings-without-a-brand-from-one-transaction-on — c18b235b-ba38-4532-9522-7e697037b989 — as of 2026-12-11
+**See:** rules.md#a-brand-suggestions-panel-adds-it-to-a-brand-at-one-click — 8d0c3381-1cc6-49fa-bc86-961a6829936d — as of 2026-12-11
 
-"Dismiss" in a suggestion's panel stores the cluster's counterparty pattern in `dismissed_clusters`, and "Undo" in a dismissed cluster's panel deletes it; both close the panel, as adding a brand does.
-A cluster none of whose transactions has a brand is listed under "Dismissed" while its pattern, case ignored, is stored, and under "Suggestions" otherwise; a dismissal changes no label, and only "Undo" takes it back.
+"Dismiss" at the bottom of a brand suggestion's panel stores its counterparty pattern in `dismissed_brand_suggestions`, and "Undo" in a dismissed brand suggestion's panel deletes it; both close the panel, as adding a brand does.
+A brand suggestion is listed under "Dismissed" while its pattern, case ignored, is stored, and under "Open" otherwise; a dismissal changes no label, and only "Undo" takes it back.
+The table was named `dismissed_clusters` until 2026-12-11; the release that brings the rename runs it by hand, since the migrate step plans it as a drop and a create.
 
-**Reason:** a cluster's pattern follows the most frequent written form of its spelling, so a dismissal matched with case ignored holds while syncs and uploads add transactions and when that form changes case; a unique index on `lower(counterparty_pattern)` keeps one row per cluster.
+**Reason:** a brand suggestion's pattern follows the most frequent written form of its spelling, so a dismissal matched with case ignored holds while syncs and uploads add transactions and when that form changes case; a unique index on `lower(counterparty_pattern)` keeps one row per brand suggestion.
 
-**Reason:** the maintainer wants a wrong click to lose nothing, so a dismissed cluster stays findable under "Dismissed".
+**Reason:** the maintainer wants a wrong click to lose nothing, so a dismissed brand suggestion stays findable under "Dismissed".
 
-**Reason:** a column for a pattern leaves room for clusters of a shared word, whose pattern is not a spelling's.
+**Reason:** a column for a pattern leaves room for suggestions of a shared word, whose pattern is not a spelling's.
 
 **Rejected alternative:** dismissals as rules without an owner in `rules`, which every rule match would have to skip.
 
-**Rejected alternative:** a dismissed cluster that never shows again; an "Undo" only until the panel closes, which covers a slip but no later change of mind.
+**Rejected alternative:** a dismissed brand suggestion that never shows again; an "Undo" only until the panel closes, which covers a slip but no later change of mind.
 
-**Rejected alternative:** the panel staying open after "Dismiss" with "Undo", as the mockup drew it, which undoes a slip with one click but shows a cluster the list no longer has.
+**Rejected alternative:** the panel staying open after "Dismiss" with "Undo", which undoes a slip with one click but shows a brand suggestion the list no longer has; the brand search beside "Undo" in a dismissed one's panel, which would have to delete the dismissal on an add or leave a stale row.
 
-**Rejected alternative:** deleting a dismissal once its cluster's transactions get a brand, which ties every brand save to the dismissals for a case the user's own rule causes.
+**Rejected alternative:** deleting a dismissal once its brand suggestion's transactions get a brand, which ties every brand save to the dismissals for a case the user's own rule causes.
 
-**Consequence:** a dismissal whose cluster forms no more, after a later start date or a new transfer pairing, stays stored unseen and applies again once the cluster forms; removing a rule written by hand that covered a dismissed cluster lists it under "Dismissed" again.
+**Consequence:** a dismissal whose brand suggestion forms no more, after a later start date or a new transfer pairing, stays stored unseen and applies again once it forms; removing a rule written by hand that covered a dismissed brand suggestion lists it under "Dismissed" again.
 
 ## A transaction without a brand links to the suggestion that holds it
 
 **Id:** 9089d5b6-71bc-473b-8a97-fbb80acec5e5
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-11-18 to 2026-12-08 in the mockup rounds and the planning dialogue behind a transaction's way to its suggestion
 **Verification:** corroborated — — on the local copy of production on 2026-12-08: a VISA ANTHROPIC payment's panel lists its suggestion with 11 and the supermarket's with 271, each link listing as many rows, and a payment of a dismissed cluster lists none
 **See:** rules.md#suggestions-are-counterparty-spellings-formed-in-the-frontend — f4d34471-f439-485b-98bd-a049d840753d — as of 2026-12-08
-**See:** rules.md#a-dismissed-suggestion-is-a-stored-counterparty-pattern — c0496978-a0ba-4e28-b092-7e3f131d249d — as of 2026-12-08
+**See:** rules.md#a-dismissed-brand-suggestion-is-a-stored-counterparty-pattern — c0496978-a0ba-4e28-b092-7e3f131d249d — as of 2026-12-08
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-08
+**Superseded by:** 3d44cc37-52cc-45e6-b586-870ab377914e
 
 The panel of a cash transaction without a brand, outside transfers, ends with a section "Suggestions" that holds the suggestion of its spelling, the one cluster a transaction can be in, with its chip, its count, a link that lists its transactions and "Open the cluster", which opens the cluster's panel under the Brands tab's "Suggestions"; where no suggestion holds the transaction, the section reads "No suggestion holds this transaction."
 A transaction with a brand, a side of a transfer and a depot transaction show no section, and the section adds no brand itself.
@@ -361,3 +365,89 @@ A transaction with a brand, a side of a transfer and a depot transaction show no
 **Rejected alternative:** "None while it is probably a transfer." for a marked transaction, drawn in the mockup while a marked transaction was in no cluster.
 
 **Consequence:** the panel does not tell a dismissed spelling from one that forms no cluster; the dismissed one is found under "Dismissed".
+
+## Brand suggestions are counterparty spellings without a brand, from one transaction on
+
+**Id:** c18b235b-ba38-4532-9522-7e697037b989
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-11-18 to 2026-12-11 in the planning dialogues, mockup rounds and clustering probes behind the suggestions, and in the review after their first use
+**Verification:** corroborated — — on the local copy of production on 2026-12-11: 535 brand suggestions, 338 of them a single transaction, hold each of the 2,241 transactions without a brand that have a counterparty exactly once
+**Revisit when:** adding a merchant's spellings one by one proves tedious, which is when suggestions of a shared word come back
+**See:** rules.md#brands-and-categories-follow-from-rules-not-from-labels — 8232f188-5501-4252-8d44-17b2f41076bb — as of 2026-12-11
+**See:** rules.md#rules-count-no-transfer-side — e28b32cf-e8b0-46bd-a1ee-2ce183247abd — as of 2026-12-11
+**See:** figures.md#the-start-date-bounds-what-the-frontend-lists-and-charts-never-what-is-stored — b3f30235-10b6-44eb-834e-d8193fac9465 — as of 2026-12-11
+
+The Rules view's tab "Brand suggestions" lists one brand suggestion per counterparty text, case ignored, of the cash transactions from the start date on outside confirmed transfers, while none of them has a brand; a single transaction forms one, and a transaction marked "probably a transfer" counts like any other.
+Its name is the most frequent written form, its pattern that form between `^` and `$`, the largest first; a transaction with an empty counterparty is in none.
+`brandSuggestions()` in `src/frontend/brand-suggestions.ts` forms them from the transactions the frontend already loaded, for the tab and for a transaction's panel alike.
+
+**Reason:** a spelling's brand suggestion makes no wrong suggestion, and the rule added from it never labels a later payment of another shop, which keeps to the maintainer's rule that in doubt a rule matches less, since a blank is found while a wrong label stays unseen.
+
+**Reason:** the maintainer wants every transaction without a brand to reach a brand suggestion and a new brand from it, so a single transaction forms one, and a probable transfer counts like any other once Cash lists it as a regular transaction.
+
+**Reason:** a brand suggestion's count, its link and the rule added from it take the same transactions, since neither a rule nor the Transactions view's filters look at a mark.
+
+**Reason:** the frontend holds every transaction and matches patterns through the same translation as the filters, and grouping about 2,500 transactions by text takes well under a tenth of a second.
+
+**Rejected alternative:** two transactions as the minimum, under which 339 spellings with 342 transactions of the local copy reached no brand; a probable transfer that joins a spelling's suggestion but founds none, which kept a bank debit to PayPal awaiting the next upload from being offered a brand.
+
+**Rejected alternative:** also a suggestion per first word that several spellings start with, such as `\mREWE\M` over 14 stores, which labels later stores at once but made about 13 of 83 suggestions that name no merchant, such as `SUMUP` over 11 cafés; a suggestion per word that 2 to 15 spellings share, of which about 20 of the 50 largest name no merchant; spellings joined by similar text, which chained four supermarkets through "SAGT DANKE"; every phrase of counterparty or description, whose largest are bank words such as `VISA`.
+
+**Rejected alternative:** forming brand suggestions in the backend, an endpoint for what the frontend derives from data it holds.
+
+**Consequence:** a merchant with several spellings, such as Claude's three, is several brand suggestions added one after the other, and the maintainer's own name and a PayPal debit awaiting the next upload are suggested too, to dismiss.
+
+## A brand suggestion's panel adds it to a brand at one click
+
+**Id:** 8d0c3381-1cc6-49fa-bc86-961a6829936d
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-06 to 2026-12-11 in the mockup rounds and planning dialogues behind the suggestions, and in the review and mock round after their first use
+**See:** rules.md#brand-suggestions-are-counterparty-spellings-without-a-brand-from-one-transaction-on — c18b235b-ba38-4532-9522-7e697037b989 — as of 2026-12-11
+**See:** rules.md#a-brand-or-category-is-saved-with-its-rules-in-one-statement — b149dad7-2ec1-4900-aa99-906af01fb51b — as of 2026-12-11
+
+A brand suggestion's panel shows its counterparty pattern and its accounts, its count in the head as the link to its transactions, and below them a search over the brands.
+A click on a brand saves that brand with the pattern as one more counterparty rule and closes the panel; while the search holds a name no brand has, case ignored, "Create brand “…”…" opens the New brand panel with that name and the rule, and saving it opens the new brand's panel in the Brands tab.
+"Dismiss" sits at the panel's bottom, in the place of a brand panel's "Delete brand".
+Nothing is stored with the brand suggestion: the rule stands among the brand's rules like one written by hand, the brand suggestion leaves the list because its transactions now have a brand, and removing the rule lists it again.
+
+**Reason:** one source of labels, so a brand from a brand suggestion is edited, counted and linked like any other.
+
+**Reason:** the maintainer adds most brand suggestions to a brand that exists, so the search shows at once and one click adds; a new brand starts from the name typed into the search.
+
+**Reason:** a brand needs a unique name and a domain, which its logo follows and the database checks, and the brand panel already asks for both and shows the refusals; after the save the maintainer wants to see the brand created.
+
+**Rejected alternative:** a first step with "Add to a brand…", "New brand…" and "Dismiss", which costs a click before every add; "New brand…" opening an empty name, which the maintainer chose first.
+
+**Rejected alternative:** creating a brand from the typed name alone, which the database refuses without a domain; a domain field in the brand suggestion's panel, a second brand form.
+
+**Rejected alternative:** a brand or category kept on the brand suggestion, a second source of labels beside the rules; a step that states what the rule will label, with Save and Cancel.
+
+**Consequence:** a new brand takes its name typed in the search, its domain and a Save; nothing confirms an add to an existing brand but the row leaving the list.
+
+## A transaction's Counterparty row links to its brand suggestion
+
+**Id:** 3d44cc37-52cc-45e6-b586-870ab377914e
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-11-18 to 2026-12-11 in the mockup rounds and planning dialogues behind a transaction's way to its suggestion, and in the review after its first use
+**See:** rules.md#brand-suggestions-are-counterparty-spellings-without-a-brand-from-one-transaction-on — c18b235b-ba38-4532-9522-7e697037b989 — as of 2026-12-11
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-11
+
+In the panel of a cash transaction in a brand suggestion, the Counterparty row shows after the counterparty a link with the brand suggestion's count, a lightbulb for an open one and an eye-off icon for a dismissed one, that opens it in the Rules view's tab "Brand suggestions", under "Open" or "Dismissed".
+A transaction with a brand, a side of a confirmed transfer and a depot transaction show no link, nor does one with an empty counterparty.
+`Transactions.tsx` finds the brand suggestion through the same `brandSuggestions()` the tab lists.
+
+**Reason:** the maintainer manages brand suggestions in one place, the tab where their rules end up, and lets every transaction without a brand link to its own.
+
+**Reason:** a transaction is in one brand suggestion at most, its spelling's, so a section for a list held one line at most; its count and its link fit the row of the counterparty they stem from.
+
+**Reason:** a dismissed brand suggestion is reached the same way, where "Undo" takes it back, so the panel tells a dismissed spelling from one that forms none.
+
+**Rejected alternative:** a section "Suggestions" after the fields, with the brand suggestion's rule chip, its count and links to its transactions and its panel, the first version; a dismissed one showing in no transaction's panel.
+
+**Rejected alternative:** setting a brand and a category in the transaction's panel, drawn in the first mockup, which the maintainer moved into the Rules view.

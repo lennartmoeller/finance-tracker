@@ -14,7 +14,7 @@ import type {
   Account,
   Brand,
   Category,
-  DismissedCluster,
+  DismissedBrandSuggestion,
   Price,
   Settings as InstallationSettings,
   Transaction,
@@ -33,7 +33,7 @@ export type Data = {
   prices: Price[];
   brands: Brand[];
   categories: Category[];
-  dismissedClusters: DismissedCluster[];
+  dismissedBrandSuggestions: DismissedBrandSuggestion[];
   settings: InstallationSettings;
 };
 
@@ -42,7 +42,7 @@ export type Api = Pick<
   | "account"
   | "brand"
   | "category"
-  | "dismissedCluster"
+  | "dismissedBrandSuggestion"
   | "settings"
   | "sync"
   | "transfer"
@@ -78,7 +78,7 @@ const views: View[] = [
     Icon: ChartLine,
   },
   {
-    route: { view: "rules", tab: "brands", show: null, cluster: null },
+    route: { view: "rules", tab: "brands", show: null, brandSuggestion: null },
     name: "Rules",
     Icon: ListFilter,
   },

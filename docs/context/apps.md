@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and switches between transfers and transactions without a label, why the Brands tab switches between brands, suggestions and dismissed clusters, and why every screen, the open cluster included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -150,15 +150,15 @@ The table stays a `<table>`, rows keep fixed heights, and no cell wraps.
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, and of 2026-12-08 in the planning behind a transaction's way to its suggestion
+**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, of 2026-12-08 in the planning behind a transaction's way to its suggestion, and of 2026-12-11 in the mock round of the brand suggestions' tab
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-11-15
-**See:** apps.md#the-brands-tab-switches-between-brands-suggestions-and-dismissed-clusters — 87d8a3d3-7c76-49ea-a3d0-588d89ef9a57 — as of 2026-12-08
-**See:** rules.md#a-transaction-without-a-brand-links-to-the-suggestion-that-holds-it — 9089d5b6-71bc-473b-8a97-fbb80acec5e5 — as of 2026-12-08
+**See:** apps.md#brand-suggestions-have-a-tab-of-their-own-in-the-rules-view — 0104f04d-e5ed-4472-96c1-2b4564b075e6 — as of 2026-12-11
+**See:** rules.md#a-transactions-counterparty-row-links-to-its-brand-suggestion — 3d44cc37-52cc-45e6-b586-870ab377914e — as of 2026-12-11
 
 The frontend's address holds where the user is: the path names the view and its tab or its selected account or security, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN and `/rules/categories`, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
-On the Brands tab the query holds the open cluster's pattern beside the switch's choice, such as `/rules/brands?show=suggestions&cluster=%5EVISA+ANTHROPIC%24`.
-Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, opening a cluster from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's or cluster's transactions.
-Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction and the edit panels stay out of the address, while the open cluster's panel is in it and closing it goes to the address without it.
+On the Brand suggestions tab the query holds the open brand suggestion's pattern beside the switch's choice, such as `/rules/brand-suggestions?show=dismissed&brand-suggestion=%5EVISA+ANTHROPIC%24`.
+Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, opening a brand suggestion from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's or brand suggestion's transactions.
+Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction and the edit panels stay out of the address, while the open brand suggestion's panel is in it and closing it goes to the address without it; saving a brand created from a brand suggestion opens that brand's panel in the Brands tab through the Navigation API's state, since a save is no link.
 
 **Reason:** the maintainer opens screens in new tabs with Cmd-click and steps back with the browser's controls, and a reload or a bookmark shows the same screen again.
 
@@ -166,7 +166,7 @@ Every link adds a history entry, while typing in a filter replaces the current o
 
 **Reason:** an entry per keystroke would make Back step through letters, and a sidebar link opens the same screen every time.
 
-**Reason:** a transaction's panel links to the cluster that holds it in another view, and the cluster's panel holds no draft, so its address keeps that link a plain link that opens in a new tab, keeps the panel on reload and returns with Back; a transaction's own panel is one click away in its list.
+**Reason:** a transaction's panel links to the brand suggestion that holds it in another view, and the brand suggestion's panel holds no draft, so its address keeps that link a plain link that opens in a new tab, keeps the panel on reload and returns with Back; a transaction's own panel is one click away in its list.
 
 **Rejected alternative:** everything in the query, which spares nginx a fallback but makes `account` a selection in one view and a filter in another; everything after a `#`; accounts by bank and name, which a rename breaks.
 
@@ -174,7 +174,7 @@ Every link adds a history entry, while typing in a filter replaces the current o
 
 **Rejected alternative:** the open transaction and the edit panels in the address, whose unsaved drafts no link brings back.
 
-**Rejected alternative:** handing the open cluster over through the Navigation API's state from a button, which leaves the address as it was but makes it the one move between screens that is no link, without Cmd-click, and loses the panel on reload; no link from a transaction to its cluster, which leaves the user to find its row among about 200 suggestions.
+**Rejected alternative:** handing the open brand suggestion over through the Navigation API's state from a button, which leaves the address as it was but makes it the one move between screens that is no link, without Cmd-click, and loses the panel on reload; no link from a transaction to its brand suggestion, which leaves the user to find its row among about 500.
 
 **Rejected alternative:** sidebar links that follow the last tab used, as the Transactions tab did before, which keeps tab state outside the address.
 
@@ -182,7 +182,7 @@ Every link adds a history entry, while typing in a filter replaces the current o
 
 **Consequence:** Back does not undo a filter, and coming back through the sidebar opens the cash tab without filters.
 
-**Consequence:** every cluster opened and closed in the Brands tab adds a history entry, as selecting and deselecting an account does.
+**Consequence:** every brand suggestion opened and closed in its tab adds a history entry, as selecting and deselecting an account does.
 
 ## The browser's Navigation API follows the links
 
@@ -222,9 +222,11 @@ Every link stays a plain `<a href>`, so the browser itself opens a Cmd-click, a 
 **Source:** maintainer decisions of 2026-11-15 in the planning dialogue, after an HTML mockup of three layouts, in four mock-mode rounds and in a look at the real data
 **See:** transactions.md#transfers-between-accounts-are-recognised-by-equal-opposite-amounts-on-every-read — ef87172b-df77-4e67-8df8-5229ab435f42 — as of 2026-11-15
 **See:** apps.md#the-transactions-footer-counts-and-sums-the-matching-rows — 097ea4ad-edf7-4387-90be-b7f7576e96ee — as of 2026-11-15
+**See:** apps.md#confirmed-transfers-between-cash-accounts-have-a-tab-of-their-own — a8ab268f-b1c5-4688-95bb-b03cce1803ad — as of 2026-12-11
 
-In the Transactions view, a transfer whose two sides both match the filters shows as one row at the sending side's date, with its amount unsigned in grey; a side whose partner is filtered out or sits in the other tab, as a purchase's cash and depot sides always do, shows alone with its signed amount.
-Every transfer side's Account cell reads "From → To", such as `Spending → ETFs` in both tabs, its Brand, Category, Counterparty and Description stay empty, as their filter texts do, and its panel shows the transfer with a From and a To side, each with its own texts.
+In the Transactions view, a transfer whose two sides both match the filters shows as one row at the sending side's date, with its amount unsigned in grey; a side whose partner is filtered out or listed in no tab beside it, as a trade's depot side in Depot always is, shows alone with its signed amount.
+Since 2026-12-10 confirmed transfers between cash accounts show only in their own tab Transfers, and a trade's cash side in none.
+Every transfer side's Account cell reads "From → To", such as `Spending → ETFs`, its Brand, Category, Counterparty and Description stay empty, as their filter texts do, and its panel shows the transfer with a From and a To side, each with its own texts.
 
 **Reason:** the maintainer wants a transfer to read as one thing from the paying to the receiving account, while the footer still sums the matching sides, so a merged row adds 0 and the shown amounts always add up to the footer.
 
@@ -232,13 +234,13 @@ Every transfer side's Account cell reads "From → To", such as `Spending → ET
 
 **Rejected alternative:** two linked rows that name each other and highlight their partner on hover, the agent's recommendation, cheaper but still showing a transfer twice.
 
-**Rejected alternative:** a Transfers tab with the transfer sides removed from Cash and Depot, after which an account's rows no longer add up to its balance change; one list for cash and depots, so that a purchase merges too, which mixes their columns and sums cash with invested money.
+**Rejected alternative:** a Transfers tab with the transfer sides removed from Cash and Depot, after which an account's rows no longer add up to its balance change, until the maintainer chose such a tab for Cash on 2026-12-10; one list for cash and depots, so that a purchase merges too, which mixes their columns and sums cash with invested money.
 
 **Rejected alternative:** a lone side unsigned like a merged row, either with the footer unchanged, so the shown amounts no longer add up to it, or left out of the footer, which then no longer equals an account's balance change.
 
 **Rejected alternative:** a lone side naming only the other account, and transfers marked "⇄ Transfer" in the Brand column, both tried in the mock rounds; the counterparty and description kept as delivered, or the description alone, which sometimes names a savings plan's security or the owner's own reference.
 
-**Consequence:** a counterparty or description filter no longer finds a transfer, such as `Vanguard` for savings plans in the Cash tab, which the Depot tab's Security column still finds.
+**Consequence:** a counterparty or description filter no longer finds a transfer, such as `Vanguard` for savings plans, which the Depot tab's Security column still finds.
 
 **Consequence:** the footer counts a merged transfer once, against all rows of the tab with every transfer merged.
 
@@ -246,10 +248,11 @@ Every transfer side's Account cell reads "From → To", such as `Spending → ET
 
 **Id:** bc1aa17c-6867-4cc6-9e8d-822c4e25382b
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer choices of 2026-11-16 from a clickable mockup of layout alternatives, and the review of the mock mode; the gaps decided on a mockup on 2026-11-18 and in a planning dialogue on 2026-12-07
 **See:** transactions.md#unpaired-transactions-that-look-like-part-of-a-transfer-are-marked — 07371f0e-6503-4e45-9f6e-b7e645c1a2c8 — as of 2026-11-16
+**Superseded by:** a8ab268f-b1c5-4688-95bb-b03cce1803ad
 
 A switch at the right of the Cash and Depot tabs shows all rows, only transfers, only probable transfers or no transfers, and on the Cash tab also the transactions without a brand or without a category; the choice is kept in the view's address as `show`, like the column filters.
 "No brand" and "No category" list no side of a transfer, which never carries a label, and do list a transaction marked "probably a transfer".
@@ -281,13 +284,14 @@ A marked transaction's Account cell shows the suggested partner's account, or th
 
 **Id:** 87d8a3d3-7c76-49ea-a3d0-588d89ef9a57
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-12-07 on the mockup of the Brands tab's suggestions and in the planning dialogues behind it and behind dismissing them
 **See:** apps.md#the-transactions-view-switches-between-transfers-and-gaps-and-shows-a-marks-partner-faint — bc1aa17c-6867-4cc6-9e8d-822c4e25382b — as of 2026-12-07
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-07
 **See:** rules.md#suggestions-are-counterparty-spellings-formed-in-the-frontend — f4d34471-f439-485b-98bd-a049d840753d — as of 2026-12-07
-**See:** rules.md#a-dismissed-suggestion-is-a-stored-counterparty-pattern — c0496978-a0ba-4e28-b092-7e3f131d249d — as of 2026-12-08
+**See:** rules.md#a-dismissed-brand-suggestion-is-a-stored-counterparty-pattern — c0496978-a0ba-4e28-b092-7e3f131d249d — as of 2026-12-08
+**Superseded by:** 0104f04d-e5ed-4472-96c1-2b4564b075e6
 
 The Brands tab has a switch beside "New brand" with "Brands", the brands with their rules, "Suggestions" and "Dismissed", each shown alone and in its own columns; the tab opens on "Brands", and the choice is kept in the address as `show`, such as `/rules/brands?show=suggestions` or `?show=dismissed`.
 It is the Transactions view's switch, one shared component and look.
@@ -301,3 +305,63 @@ It is the Transactions view's switch, one shared component and look.
 **Rejected alternative:** a path of its own, such as `/rules/brands/suggestions`, a third level of tabs for what looks and works like the Transactions view's switch.
 
 **Rejected alternative:** a tab "Suggestions" beside Brands and Categories, which the maintainer moved into the Brands tab once suggestions led to brands only.
+
+## Brand suggestions have a tab of their own in the Rules view
+
+**Id:** 0104f04d-e5ed-4472-96c1-2b4564b075e6
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-07 on the mockup of the suggestions, and of 2026-12-09 to 2026-12-11 in the review after their first use, on a mockup of the alternatives and in the mock round
+**See:** rules.md#brand-suggestions-are-counterparty-spellings-without-a-brand-from-one-transaction-on — c18b235b-ba38-4532-9522-7e697037b989 — as of 2026-12-11
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-11
+
+The Rules view has the tabs Brands, Categories and Brand suggestions: Brands lists the brands with their rules and has "New brand", and Brand suggestions lists each brand suggestion's name, such as "HDI AG", with its count and a link to its transactions.
+Brand suggestions has a switch "Open" and "Dismissed", kept in the address as `?show=dismissed`, the Transactions view's switch in the head's vertical centre.
+
+**Reason:** tabs separate kinds of rows and a switch only states of one kind; the Brands tab's switch "Brands", "Suggestions" and "Dismissed" repeated the tab's name and mixed brands with suggested rules.
+
+**Reason:** every brand suggestion is the whole counterparty matched from start to end, so a rule chip with its field and anchors told nothing the name does not.
+
+**Rejected alternative:** the switch "Brands", "Suggestions" and "Dismissed" in the Brands tab, the first version; that switch as "Added", "Suggested" and "Dismissed", where "Added" still lists brands; as "Brands", "Without brand" and "Dismissed", which repeats the tab's name.
+
+**Rejected alternative:** one list with brands, brand suggestions and dismissed ones under headings, drawn first in the mockup; a path of its own under the Brands tab, a third level of tabs.
+
+**Rejected alternative:** a tab named "Suggestions", shorter beside the name "brand suggestion" the code and the database use.
+
+**Consequence:** an address saved with `/rules/brands?show=suggestions` opens the Brands list.
+
+## Confirmed transfers between cash accounts have a tab of their own
+
+**Id:** a8ab268f-b1c5-4688-95bb-b03cce1803ad
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-09 to 2026-12-11 in the review after the gaps' first use, on a mockup of the alternatives and in the mock round
+**See:** apps.md#a-transfer-shows-as-one-row-when-both-its-sides-are-listed — e90e05d7-b504-4cfc-9973-d19e2b6ddda1 — as of 2026-12-11
+**See:** transactions.md#unpaired-transactions-that-look-like-part-of-a-transfer-are-marked — 07371f0e-6503-4e45-9f6e-b7e645c1a2c8 — as of 2026-12-11
+**See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-11
+
+The Transactions view has the tabs Cash, Depot and Transfers.
+Cash lists every cash transaction outside a confirmed transfer, paired by a proof or pinned, and Depot every depot transaction, a trade paired with its cash booking included; neither marks a probable transfer, and neither has a switch.
+Transfers lists each confirmed transfer between two cash accounts as one row with Date, Account and Amount, and each probable transfer with the suggested partner's account or the named bank faint behind a dashed amber arrow, the reason as its tooltip.
+Its switch "All", "Confirmed" and "Unconfirmed", kept in the address as `?show=confirmed` or `?show=unconfirmed`, sits in the head's vertical centre as the Rules view's does.
+The Brand or Category filter `^$` on Cash lists the transactions without that label.
+
+**Reason:** the maintainer wants no switch that grows with every use case, and a column filter finds the gaps once Cash holds no transfer, whose Brand and Category are always empty.
+
+**Reason:** an unconfirmed transfer is a transaction like any other until it is pinned or marked, so Cash lists it without a sign, while Transfers shows the probable ones among the confirmed for the corrections.
+
+**Reason:** Depot keeps its trades, since a depot transaction never carries a label, every trade then stays in one tab, and every depot still adds up.
+
+**Rejected alternative:** a switch on Cash and Depot with "All", "Transfers", "Probable" and "No transfers", and "No brand" and "No category" on Cash, the first version, which gained a choice with every use case.
+
+**Rejected alternative:** a switch for the transfer status alone, the agent's recommendation, which keeps every account adding up but needs "No transfers" beside every gap filter; a Transfers tab while Cash and Depot keep every row, which shows each transfer twice and lists the transfers among the gaps.
+
+**Rejected alternative:** every pair in Transfers, trades included, which needs security and quantity columns blank for the money transfers and splits trades between Depot and Transfers by whether their cash side is tracked.
+
+**Rejected alternative:** a second link per account in the Accounts view to its transfers; tabs keeping the filters they share.
+
+**Consequence:** a cash account's rows in Cash no longer add up to its balance change, the reason this tab was rejected on 2026-11-15; its transfers show in Transfers under its Account filter, each as its own side with a signed amount, as a side whose partner the filters miss always does.
+
+**Consequence:** an address saved with `?show=` and a value of the first version opens all rows.

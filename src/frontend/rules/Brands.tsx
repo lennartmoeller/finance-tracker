@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Store } from "lucide-react";
 import type { Brand } from "@finance-tracker/shared/contract";
 import { Intro } from "../Intro.tsx";
@@ -37,11 +38,14 @@ export const brandKind: Kind<Brand> = {
 
 function BrandPanel({
   owner: brand,
+  name,
   rules,
   data,
   onChange,
   onClose,
+  onCreated,
 }: OwnerPanelProps<Brand>) {
+  const created = useRef<number>(undefined);
   return (
     <OwnerForm
       transactions={data.transactions}
@@ -52,14 +56,14 @@ function BrandPanel({
         { name: "name", label: "Name", placeholder: "Lidl" },
         { name: "domain", label: "Domain", placeholder: "lidl.de" },
       ]}
-      initial={{ name: brand?.name ?? "", domain: brand?.domain ?? "" }}
+      initial={{ name: brand?.name ?? name, domain: brand?.domain ?? "" }}
       rules={rules}
       onSave={(values, rules) =>
-        onChange((api) =>
-          brand
-            ? api.brand.update({ id: brand.id, ...values, rules })
-            : api.brand.create({ ...values, rules }),
-        )
+        onChange(async (api) => {
+          if (brand) await api.brand.update({ id: brand.id, ...values, rules });
+          else
+            created.current = (await api.brand.create({ ...values, rules })).id;
+        })
       }
       removal={
         brand && {
@@ -68,7 +72,11 @@ function BrandPanel({
           remove: () => onChange((api) => api.brand.remove({ id: brand.id })),
         }
       }
-      onClose={onClose}
+      onClose={() => {
+        if (onCreated && created.current !== undefined)
+          onCreated(created.current);
+        else onClose();
+      }}
     />
   );
 }

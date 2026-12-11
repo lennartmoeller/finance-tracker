@@ -86,8 +86,8 @@ erDiagram
     text counterparty_pattern "optional"
     text description_pattern "optional"
   }
-  dismissed_clusters {
-    text counterparty_pattern "unique with case ignored: a dismissed suggestion's pattern"
+  dismissed_brand_suggestions {
+    text counterparty_pattern "unique with case ignored: a dismissed brand suggestion's pattern"
   }
   logos {
     integer id PK

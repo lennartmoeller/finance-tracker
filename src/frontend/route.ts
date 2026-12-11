@@ -1,38 +1,34 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { accountType, type Account } from "@finance-tracker/shared/contract";
 
 export type Sort = { column: string; descending: boolean };
 
-const shows = [
-  "transfers",
-  "probable",
-  "no-transfers",
-  "no-brand",
-  "no-category",
-] as const;
+const transactionTabs = ["cash", "depot", "transfers"] as const;
 
-export type Show = (typeof shows)[number];
+export type TransactionTab = (typeof transactionTabs)[number];
 
-const clusterShows = ["suggestions", "dismissed"] as const;
+const transferShows = ["confirmed", "unconfirmed"] as const;
 
-type ClusterShow = (typeof clusterShows)[number];
+const ruleTabs = ["brands", "categories", "brand-suggestions"] as const;
+
+const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
+  values.find((known) => known === value);
 
 export type Route =
   | { view: "overview" }
   | {
       view: "transactions";
-      tab: Account["type"];
+      tab: TransactionTab;
       filters: Record<string, string>;
       sort: Sort | null;
-      show: Show | null;
+      show: (typeof transferShows)[number] | null;
     }
   | { view: "accounts"; accountId: number | null }
   | { view: "securities"; isin: string | null }
   | {
       view: "rules";
-      tab: "brands" | "categories";
-      show: ClusterShow | null;
-      cluster: string | null;
+      tab: (typeof ruleTabs)[number];
+      show: "dismissed" | null;
+      brandSuggestion: string | null;
     }
   | { view: "settings" };
 
@@ -43,14 +39,15 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       const { sort, show, ...filters } = Object.fromEntries(
         [...searchParams].filter(([, value]) => value),
       );
+      const tab = oneOf(transactionTabs, item) ?? "cash";
       return {
         view,
-        tab: accountType.catch("cash").parse(item),
+        tab,
         filters,
         sort: sort
           ? { column: sort.replace(/^-/, ""), descending: sort.startsWith("-") }
           : null,
-        show: shows.find((value) => value === show) ?? null,
+        show: (tab === "transfers" && oneOf(transferShows, show)) || null,
       };
     }
     case "accounts":
@@ -58,17 +55,18 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "securities":
       return { view, isin: item || null };
     case "rules": {
-      const show =
-        clusterShows.find((value) => value === searchParams.get("show")) ??
-        null;
-      return item === "categories"
-        ? { view, tab: item, show: null, cluster: null }
-        : {
-            view,
-            tab: "brands",
-            show,
-            cluster: (show && searchParams.get("cluster")) || null,
-          };
+      const tab = oneOf(ruleTabs, item) ?? "brands";
+      const suggestions = tab === "brand-suggestions";
+      return {
+        view,
+        tab,
+        show:
+          (suggestions &&
+            oneOf(["dismissed"] as const, searchParams.get("show"))) ||
+          null,
+        brandSuggestion:
+          (suggestions && searchParams.get("brand-suggestion")) || null,
+      };
     }
     case "settings":
       return { view };
@@ -100,7 +98,8 @@ export function href(route: Route): string {
     case "rules": {
       const query = new URLSearchParams();
       if (route.show) query.set("show", route.show);
-      if (route.cluster) query.set("cluster", route.cluster);
+      if (route.brandSuggestion)
+        query.set("brand-suggestion", route.brandSuggestion);
       return `/rules/${route.tab}${query.size ? `?${query.toString()}` : ""}`;
     }
     case "settings":

@@ -60,6 +60,7 @@ export const categoryKind: Kind<Category> = {
 
 function CategoryPanel({
   owner: category,
+  name,
   rules,
   data,
   onChange,
@@ -89,7 +90,7 @@ function CategoryPanel({
         },
       ]}
       initial={{
-        name: category?.name ?? "",
+        name: category?.name ?? name,
         parentId: String(category?.parentId ?? ""),
       }}
       rules={category && isFolder(data, category) ? undefined : rules}

@@ -122,12 +122,12 @@ create table rules (
   constraint rules_description_pattern_valid check (not ('' ~* description_pattern))
 );
 
-create table dismissed_clusters (
+create table dismissed_brand_suggestions (
   counterparty_pattern text not null,
-  constraint dismissed_clusters_counterparty_pattern_valid check (not ('' ~* counterparty_pattern))
+  constraint dismissed_brand_suggestions_counterparty_pattern_valid check (not ('' ~* counterparty_pattern))
 );
 
-create unique index dismissed_clusters_counterparty_pattern_key on dismissed_clusters (lower(counterparty_pattern));
+create unique index dismissed_brand_suggestions_counterparty_pattern_key on dismissed_brand_suggestions (lower(counterparty_pattern));
 
 create table logos (
   id integer primary key generated always as identity,

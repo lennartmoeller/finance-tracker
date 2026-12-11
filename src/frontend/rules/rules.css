@@ -58,11 +58,17 @@
   min-width: 0;
 }
 
-.cluster {
-  display: flex;
+.brand-suggestion {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-subtitle a:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .owner-count {
@@ -151,4 +157,11 @@
 
 .brand-options p {
   margin: 4px 8px 0;
+}
+
+.brand-options svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 2px;
 }

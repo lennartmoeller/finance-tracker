@@ -1,10 +1,18 @@
 import { useState } from "react";
-import { EyeOff, Lightbulb } from "lucide-react";
-import type { Brand, DismissedCluster } from "@finance-tracker/shared/contract";
+import { EyeOff, Lightbulb, Plus } from "lucide-react";
+import type {
+  Brand,
+  DismissedBrandSuggestion,
+} from "@finance-tracker/shared/contract";
 import { errorMessage } from "@finance-tracker/shared/error-message";
 import { AccountName } from "../AccountName.tsx";
 import type { Api, Change, Data } from "../App.tsx";
-import { byId } from "../by-id.ts";
+import {
+  brandSuggestions,
+  filtersOf,
+  ruleOf,
+  type BrandSuggestion,
+} from "../brand-suggestions.ts";
 import { formatCount } from "../format.ts";
 import { Intro } from "../Intro.tsx";
 import { Logo } from "../Logo.tsx";
@@ -12,15 +20,15 @@ import { Panel } from "../Panel.tsx";
 import { PatternText } from "../PatternInput.tsx";
 import { href, type Route } from "../route.ts";
 import { TransactionsLink, transactionsHref } from "../TransactionsLink.tsx";
-import { clusters, filtersOf, ruleOf, type Cluster } from "../clusters.ts";
-import { RuleChip } from "../RuleChip.tsx";
 import { byName, type Editing } from "./RuleList.tsx";
 
-const dismissalOf = ({ pattern }: Cluster): DismissedCluster => ({
+const dismissalOf = ({
+  pattern,
+}: BrandSuggestion): DismissedBrandSuggestion => ({
   counterpartyPattern: pattern,
 });
 
-export function Clusters({
+export function BrandSuggestions({
   route,
   data,
   editing,
@@ -34,38 +42,38 @@ export function Clusters({
   onChange: Change;
 }) {
   const dismissed = route.show === "dismissed";
-  const shown = clusters(data.transactions, data.dismissedClusters).filter(
-    (cluster) => cluster.dismissed === dismissed,
-  );
+  const shown = brandSuggestions(
+    data.transactions,
+    data.dismissedBrandSuggestions,
+  ).filter((suggestion) => suggestion.dismissed === dismissed);
   const opened = editing
     ? undefined
-    : shown.find(({ pattern }) => pattern === route.cluster);
-  const brands = byId(data.brands);
+    : shown.find(({ pattern }) => pattern === route.brandSuggestion);
   const close = () => {
-    navigation.navigate(href({ ...route, cluster: null }));
+    navigation.navigate(href({ ...route, brandSuggestion: null }));
   };
 
   return (
     <>
       {shown.length ? (
         <div className="scroll">
-          {shown.map((cluster) => (
-            <div key={cluster.pattern} className="owner">
+          {shown.map((suggestion) => (
+            <div key={suggestion.pattern} className="owner">
               <a
-                className="cluster stretched"
-                href={href({ ...route, cluster: cluster.pattern })}
-                aria-current={cluster === opened || undefined}
+                className="brand-suggestion stretched"
+                href={href({ ...route, brandSuggestion: suggestion.pattern })}
+                aria-current={suggestion === opened || undefined}
                 onClick={() => {
                   onEdit(undefined);
                 }}
               >
-                <RuleChip rule={ruleOf(cluster)} brands={brands} />
+                {suggestion.name}
               </a>
               <span className="owner-count">
-                {formatCount(cluster.transactions.length)}
+                {formatCount(suggestion.transactions.length)}
               </span>
               <TransactionsLink
-                filters={filtersOf(cluster)}
+                filters={filtersOf(suggestion)}
                 className="icon-button"
               />
             </div>
@@ -74,24 +82,24 @@ export function Clusters({
       ) : dismissed ? (
         <Intro
           icon={<EyeOff />}
-          title="No dismissed clusters"
-          text="A suggestion dismissed in its panel is listed here, to take back with Undo."
+          title="No dismissed brand suggestions"
+          text="A brand suggestion dismissed in its panel is listed here, to take back with Undo."
         />
       ) : (
         <Intro
           icon={<Lightbulb />}
-          title="No suggestions"
-          text="A counterparty that two or more cash transactions without a brand share is suggested here, to add to a brand."
+          title="No brand suggestions"
+          text="Every counterparty whose cash transactions have no brand is suggested here, to add to a brand."
         />
       )}
       {opened && (
-        <ClusterPanel
+        <BrandSuggestionPanel
           key={opened.pattern}
-          cluster={opened}
+          suggestion={opened}
           data={data}
-          onNewBrand={() => {
+          onNewBrand={(name) => {
             close();
-            onEdit({ rules: [ruleOf(opened)] });
+            onEdit({ name, rules: [ruleOf(opened)] });
           }}
           onChange={onChange}
           onClose={close}
@@ -101,25 +109,24 @@ export function Clusters({
   );
 }
 
-function ClusterPanel({
-  cluster,
+function BrandSuggestionPanel({
+  suggestion,
   data,
   onNewBrand,
   onChange,
   onClose,
 }: {
-  cluster: Cluster;
+  suggestion: BrandSuggestion;
   data: Data;
-  onNewBrand: () => void;
+  onNewBrand: (name: string) => void;
   onChange: Change;
   onClose: () => void;
 }) {
-  const [choosing, setChoosing] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
-  const count = formatCount(cluster.transactions.length);
+  const count = suggestion.transactions.length;
   const accountIds = new Set(
-    cluster.transactions.map(({ accountId }) => accountId),
+    suggestion.transactions.map(({ accountId }) => accountId),
   );
   const save = (call: (api: Api) => Promise<unknown>) => {
     setError("");
@@ -133,30 +140,29 @@ function ClusterPanel({
         id,
         name,
         domain,
-        rules: [...rules, ruleOf(cluster)],
+        rules: [...rules, ruleOf(suggestion)],
       }),
     );
   };
-  const button = (label: string, onClick: () => void) => (
-    <button type="button" className="button secondary" onClick={onClick}>
-      {label}
-    </button>
-  );
+  const name = typed.trim();
   const shown = data.brands
-    .filter(({ name }) =>
-      name.toLowerCase().includes(typed.trim().toLowerCase()),
-    )
+    .filter((brand) => brand.name.toLowerCase().includes(name.toLowerCase()))
     .toSorted(byName);
+  const taken = shown.some(
+    (brand) => brand.name.toLowerCase() === name.toLowerCase(),
+  );
 
   return (
     <Panel
-      label="Cluster"
+      label="Brand suggestion"
       head={
         <div className="panel-title">
-          <div className="panel-name">Cluster</div>
+          <div className="panel-name">Brand suggestion</div>
           <div className="panel-subtitle">
-            {count}{" "}
-            {cluster.transactions.length === 1 ? "transaction" : "transactions"}
+            <a href={transactionsHref(filtersOf(suggestion))}>
+              {formatCount(count)}{" "}
+              {count === 1 ? "transaction" : "transactions"}
+            </a>
           </div>
         </div>
       }
@@ -167,7 +173,7 @@ function ClusterPanel({
           <dt>Counterparty</dt>
           <dd>
             <code>
-              <PatternText value={cluster.pattern} />
+              <PatternText value={suggestion.pattern} />
             </code>
           </dd>
         </div>
@@ -181,30 +187,32 @@ function ClusterPanel({
               ))}
           </dd>
         </div>
-        <div>
-          <dt>Transactions</dt>
-          <dd>
-            <a href={transactionsHref(filtersOf(cluster))}>
-              Show all {count} in Transactions
-            </a>
-          </dd>
-        </div>
       </dl>
-      <section className="panel-section">
-        <h3>{choosing ? "Add to a brand" : "Brand"}</h3>
-        {cluster.dismissed ? (
-          <>
-            <p>You dismissed this cluster, so nothing is added from it.</p>
-            <div className="panel-actions">
-              {button("Undo", () => {
+      {suggestion.dismissed ? (
+        <section className="panel-section">
+          <h3>Brand</h3>
+          <p>
+            You dismissed this brand suggestion, so nothing is added from it.
+          </p>
+          <div className="panel-actions">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
                 save((api) =>
-                  api.dismissedCluster.remove(dismissalOf(cluster)),
+                  api.dismissedBrandSuggestion.remove(dismissalOf(suggestion)),
                 );
-              })}
-            </div>
-          </>
-        ) : choosing ? (
-          <>
+              }}
+            >
+              Undo
+            </button>
+          </div>
+          {error && <p className="field-message invalid">{error}</p>}
+        </section>
+      ) : (
+        <>
+          <section className="panel-section">
+            <h3>Add to a brand</h3>
             <input
               className="input"
               autoFocus
@@ -231,34 +239,37 @@ function ClusterPanel({
                   <span>{brand.name}</span>
                 </button>
               ))}
-              {shown.length === 0 && <p>No brand has this name.</p>}
+              {name && !taken && (
+                <button
+                  type="button"
+                  className="named"
+                  onClick={() => {
+                    onNewBrand(name);
+                  }}
+                >
+                  <Plus />
+                  <span>Create brand “{name}”…</span>
+                </button>
+              )}
             </div>
-            <div className="panel-actions">
-              {button("Cancel", () => {
-                setChoosing(false);
-                setTyped("");
-              })}
-            </div>
-          </>
-        ) : (
-          <>
-            <p>None of the {count} has a brand.</p>
-            <div className="panel-actions">
-              {data.brands.length > 0 &&
-                button("Add to a brand…", () => {
-                  setChoosing(true);
-                })}
-              {button("New brand…", onNewBrand)}
-              {button("Dismiss", () => {
+            {error && <p className="field-message invalid">{error}</p>}
+          </section>
+          <div className="edit-removal">
+            <button
+              type="button"
+              className="button ghost"
+              onClick={() => {
                 save((api) =>
-                  api.dismissedCluster.create(dismissalOf(cluster)),
+                  api.dismissedBrandSuggestion.create(dismissalOf(suggestion)),
                 );
-              })}
-            </div>
-          </>
-        )}
-        {error && <p className="field-message invalid">{error}</p>}
-      </section>
+              }}
+            >
+              <EyeOff />
+              Dismiss
+            </button>
+          </div>
+        </>
+      )}
     </Panel>
   );
 }

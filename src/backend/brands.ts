@@ -22,13 +22,16 @@ export const listBrands = async (db: Pool) =>
   ).rows;
 
 export async function createBrand(db: Pool, { name, domain, rules }: Saved) {
-  await withApiErrors(
-    db.query(
+  const { rows } = await withApiErrors(
+    db.query<Pick<Brand, "id">>(
       `with owner as (insert into brands (name, domain) values ($1, $2) returning id),
       ${savedRules("brand_id", "$3")}`,
       [name, domain, JSON.stringify(rules)],
     ),
   );
+  const [created] = rows;
+  if (!created) throw new Error("PostgreSQL returned no brand.");
+  return created;
 }
 
 export async function updateBrand(
