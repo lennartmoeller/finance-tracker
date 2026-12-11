@@ -124,18 +124,21 @@ function BrandSuggestionPanel({
 }) {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState<string>();
   const count = suggestion.transactions.length;
   const accountIds = new Set(
     suggestion.transactions.map(({ accountId }) => accountId),
   );
-  const save = (call: (api: Api) => Promise<unknown>) => {
+  const save = (action: string, call: (api: Api) => Promise<unknown>) => {
+    setPending(action);
     setError("");
     onChange(call).then(onClose, (failure: unknown) => {
+      setPending(undefined);
       setError(errorMessage(failure));
     });
   };
   const add = ({ id, name, domain, rules }: Brand) => {
-    save((api) =>
+    save(`brand-${String(id)}`, (api) =>
       api.brand.update({
         id,
         name,
@@ -198,13 +201,14 @@ function BrandSuggestionPanel({
             <button
               type="button"
               className="button secondary"
+              disabled={pending !== undefined}
               onClick={() => {
-                save((api) =>
+                save("undo", (api) =>
                   api.dismissedBrandSuggestion.remove(dismissalOf(suggestion)),
                 );
               }}
             >
-              Undo
+              {pending === "undo" ? "Undoing…" : "Undo"}
             </button>
           </div>
           {error && <p className="field-message invalid">{error}</p>}
@@ -231,18 +235,23 @@ function BrandSuggestionPanel({
                   key={brand.id}
                   type="button"
                   className="named"
+                  disabled={pending !== undefined}
                   onClick={() => {
                     add(brand);
                   }}
                 >
                   <Logo src={brand.logo} name={brand.name} />
                   <span>{brand.name}</span>
+                  {pending === `brand-${String(brand.id)}` && (
+                    <span className="pending">Adding…</span>
+                  )}
                 </button>
               ))}
               {name && !taken && (
                 <button
                   type="button"
                   className="named"
+                  disabled={pending !== undefined}
                   onClick={() => {
                     onNewBrand(name);
                   }}
@@ -258,14 +267,15 @@ function BrandSuggestionPanel({
             <button
               type="button"
               className="button ghost"
+              disabled={pending !== undefined}
               onClick={() => {
-                save((api) =>
+                save("dismiss", (api) =>
                   api.dismissedBrandSuggestion.create(dismissalOf(suggestion)),
                 );
               }}
             >
               <EyeOff />
-              Dismiss
+              {pending === "dismiss" ? "Dismissing…" : "Dismiss"}
             </button>
           </div>
         </>
