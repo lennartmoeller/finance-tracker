@@ -28,9 +28,19 @@ test("every screen comes back from its address", () => {
     { view: "accounts", accountId: 3 },
     { view: "accounts", accountId: null },
     { view: "securities", isin: "IE00B4L5Y983" },
-    { view: "cash-flow", cell: null },
-    { view: "cash-flow", cell: { categoryId: 12, month: "2026-11" } },
-    { view: "cash-flow", cell: { categoryId: null, month: "2026-11" } },
+    { view: "cash-flow", selection: [] },
+    {
+      view: "cash-flow",
+      selection: [{ categoryId: 12, from: "2026-11", to: "2026-11" }],
+    },
+    {
+      view: "cash-flow",
+      selection: [
+        { categoryId: 12, from: "2026-09", to: "2026-10" },
+        { categoryId: 12, from: "2026-12", to: "2026-12" },
+        { categoryId: null, from: "2025-12", to: "2026-02" },
+      ],
+    },
     { view: "rules", tab: "categories", show: null, brandSuggestion: null },
     {
       view: "rules",
@@ -60,9 +70,9 @@ test("an address naming nothing known opens the first screen of its view", () =>
       brandSuggestion: null,
     },
   );
-  expect(parsed("/cash-flow/12/november")).toEqual({
+  expect(parsed("/cash-flow/12:november,none")).toEqual({
     view: "cash-flow",
-    cell: null,
+    selection: [],
   });
   expect(parsed("/accounts/new")).toEqual({
     view: "accounts",

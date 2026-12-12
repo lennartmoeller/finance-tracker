@@ -11,6 +11,7 @@ import {
   dailyTotals,
   dailyValues,
   depotFigures,
+  selectionSum,
   since,
 } from "./figures.ts";
 
@@ -198,19 +199,20 @@ test("the daily totals add the cash balance, carried past its last day, to the d
   ]);
 });
 
+const abos = [
+  { id: 1, parentId: null, name: "Abos", icon: null, rules: [] },
+  { id: 2, parentId: 1, name: "Netflix", icon: null, rules: [] },
+  { id: 3, parentId: 1, name: "Sky", icon: null, rules: [] },
+];
+
+const paid = (
+  date: string,
+  amount: string,
+  categoryId: number | null,
+  transferPartnerId: number | null = null,
+) => ({ cash: { date, amount }, categoryId, transferPartnerId }) as Transaction;
+
 test("a category's month sum and count add its own transactions and its subcategories', outside transfers and from the start date on", () => {
-  const categories = [
-    { id: 1, parentId: null, name: "Abos", icon: null, rules: [] },
-    { id: 2, parentId: 1, name: "Netflix", icon: null, rules: [] },
-    { id: 3, parentId: 1, name: "Sky", icon: null, rules: [] },
-  ];
-  const paid = (
-    date: string,
-    amount: string,
-    categoryId: number | null,
-    transferPartnerId: number | null = null,
-  ) =>
-    ({ cash: { date, amount }, categoryId, transferPartnerId }) as Transaction;
   const { months, cells } = categoryMonthSums(
     [
       paid("2025-12-31", "-99.00", 2),
@@ -220,7 +222,7 @@ test("a category's month sum and count add its own transactions and its subcateg
       paid("2026-02-27", "3420.00", null),
       paid("2026-02-28", "-500.00", null, 7),
     ],
-    categories,
+    abos,
     "2026-01-01",
   );
   expect(months).toEqual(["2026-02", "2026-01"]);
@@ -243,4 +245,21 @@ test("a category's month sum and count add its own transactions and its subcateg
     3: { "2026-01": { sum: "-37.39", count: 1 } },
     null: { "2026-02": { sum: "3420.00", count: 1 } },
   });
+});
+
+test("a selection counts each transaction once, also when a folder and its subcategory are both selected", () => {
+  const selected = new Set(["1 2026-01", "2 2026-01", "null 2026-02"]);
+  expect(
+    selectionSum(
+      [
+        paid("2026-01-15", "-13.99", 2),
+        paid("2026-01-20", "-37.39", 3),
+        paid("2026-02-15", "-13.99", 2),
+        paid("2026-02-27", "3420.00", null),
+      ],
+      abos,
+      null,
+      (row, month) => selected.has(`${String(row)} ${month}`),
+    ),
+  ).toEqual({ sum: "3368.62", count: 3 });
 });

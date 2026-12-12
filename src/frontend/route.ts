@@ -13,7 +13,13 @@ const ruleTabs = ["brands", "categories", "brand-suggestions"] as const;
 const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
   values.find((known) => known === value);
 
-export type MonthCell = { categoryId: number | null; month: string };
+export type MonthRun = {
+  categoryId: number | null;
+  from: string;
+  to: string;
+};
+
+const monthRun = /^(\d+|none):(\d{4}-\d{2})(?:\.\.(\d{4}-\d{2}))?$/;
 
 export type Route =
   | { view: "overview" }
@@ -26,7 +32,7 @@ export type Route =
     }
   | { view: "accounts"; accountId: number | null }
   | { view: "securities"; isin: string | null }
-  | { view: "cash-flow"; cell: MonthCell | null }
+  | { view: "cash-flow"; selection: MonthRun[] }
   | {
       view: "rules";
       tab: (typeof ruleTabs)[number];
@@ -36,7 +42,7 @@ export type Route =
   | { view: "settings" };
 
 export function parseRoute({ pathname, searchParams }: URL): Route {
-  const [, view, item = "", detail = ""] = pathname.split("/");
+  const [, view, item = ""] = pathname.split("/");
   switch (view) {
     case "transactions": {
       const { sort, show, ...filters } = Object.fromEntries(
@@ -60,13 +66,18 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "cash-flow":
       return {
         view,
-        cell:
-          /^(\d+|none)$/.test(item) && /^\d{4}-\d{2}$/.test(detail)
-            ? {
-                categoryId: item === "none" ? null : Number(item),
-                month: detail,
-              }
-            : null,
+        selection: item.split(",").flatMap((run) => {
+          const [, id, from, to] = monthRun.exec(run) ?? [];
+          return id && from
+            ? [
+                {
+                  categoryId: id === "none" ? null : Number(id),
+                  from,
+                  to: to ?? from,
+                },
+              ]
+            : [];
+        }),
       };
     case "rules": {
       const tab = oneOf(ruleTabs, item) ?? "brands";
@@ -110,7 +121,12 @@ export function href(route: Route): string {
     case "securities":
       return `/securities${route.isin === null ? "" : `/${route.isin}`}`;
     case "cash-flow":
-      return `/cash-flow${route.cell ? `/${String(route.cell.categoryId ?? "none")}/${route.cell.month}` : ""}`;
+      return `/cash-flow${route.selection
+        .map(
+          ({ categoryId, from, to }, index) =>
+            `${index ? "," : "/"}${String(categoryId ?? "none")}:${from}${to === from ? "" : `..${to}`}`,
+        )
+        .join("")}`;
     case "rules": {
       const query = new URLSearchParams();
       if (route.show) query.set("show", route.show);

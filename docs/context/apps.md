@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its sums open a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow cell included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its cells are selected as in a spreadsheet and marked, how a selection opens a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow selection included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -150,16 +150,17 @@ The table stays a `<table>`, rows keep fixed heights, and no cell wraps.
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, of 2026-12-08 in the planning behind a transaction's way to its suggestion, of 2026-12-11 in the mock round of the brand suggestions' tab, and of 2026-12-12 in the mock rounds of the Cash flow view
+**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, of 2026-12-08 in the planning behind a transaction's way to its suggestion, of 2026-12-11 in the mock round of the brand suggestions' tab, and of 2026-12-12 in the mock rounds of the Cash flow view and the planning on selecting several of its cells
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-11-15
 **See:** apps.md#brand-suggestions-have-a-tab-of-their-own-in-the-rules-view — 0104f04d-e5ed-4472-96c1-2b4564b075e6 — as of 2026-12-11
 **See:** rules.md#a-transactions-counterparty-row-links-to-its-brand-suggestion — 3d44cc37-52cc-45e6-b586-870ab377914e — as of 2026-12-11
-**See:** apps.md#a-cash-flow-sum-opens-a-panel-at-its-cells-own-address-which-links-to-its-transactions — a0111dac-bff3-4507-a40c-387324307217 — as of 2026-12-12
+**See:** apps.md#a-cash-flow-selection-opens-one-panel-at-its-own-address-which-links-to-its-transactions-when-it-is-whole-rows-by-months — cdd6b1fa-ab21-4d65-9d67-fadf91aef137 — as of 2026-12-12
+**See:** apps.md#cash-flow-cells-are-selected-as-in-a-spreadsheet-by-the-views-own-code — bdc8118e-322d-4cce-a4a5-27ddcb50a5ca — as of 2026-12-12
 
-The frontend's address holds where the user is: the path names the view and its tab or its selected account, security or Cash flow cell, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN, `/rules/categories` and `/cash-flow/8/2026-11` by category id and month, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
+The frontend's address holds where the user is: the path names the view and its tab or its selected account, security or Cash flow cells, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN, `/rules/categories` and `/cash-flow/8:2026-09..2026-11` by category id and months, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
 On the Brand suggestions tab the query holds the open brand suggestion's pattern beside the switch's choice, such as `/rules/brand-suggestions?show=dismissed&brand-suggestion=%5EVISA+ANTHROPIC%24`.
-Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut and a Cash flow cell, opening a brand suggestion from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's, brand suggestion's or Cash flow sum's transactions.
-Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction, the edit panels and the Cash flow view's open folders stay out of the address, while the open brand suggestion's and Cash flow cell's panels are in it and closing one goes to the address without it; saving a brand created from a brand suggestion opens that brand's panel in the Brands tab through the Navigation API's state, since a save is no link.
+Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, a Cash flow cell, whose mouse clicks the view handles itself, opening a brand suggestion from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's, brand suggestion's or Cash flow sum's transactions.
+Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction, the edit panels and the Cash flow view's open folders stay out of the address, while the open brand suggestion's and the Cash flow selection's panels are in it and closing one goes to the address without it; saving a brand created from a brand suggestion opens that brand's panel in the Brands tab through the Navigation API's state, since a save is no link.
 
 **Reason:** the maintainer opens screens in new tabs with Cmd-click and steps back with the browser's controls, and a reload or a bookmark shows the same screen again.
 
@@ -185,6 +186,8 @@ Every link adds a history entry, while typing in a filter replaces the current o
 
 **Consequence:** every brand suggestion opened and closed in its tab adds a history entry, as selecting and deselecting an account does.
 
+**Consequence:** a Cmd-click on a Cash flow cell adds it to the selection rather than opening a new tab; its middle click and context menu still do.
+
 ## The browser's Navigation API follows the links
 
 **Id:** c075c691-545d-42a3-9ef0-154609bd942b
@@ -194,9 +197,11 @@ Every link adds a history entry, while typing in a filter replaces the current o
 **Source:** maintainer decision of 2026-11-15; probes in Firefox 160 in the planning behind it
 **Revisit when:** the frontend has to run in a browser without the Navigation API
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-11-15
+**See:** apps.md#cash-flow-cells-are-selected-as-in-a-spreadsheet-by-the-views-own-code — bdc8118e-322d-4cce-a4a5-27ddcb50a5ca — as of 2026-12-12
 
 `main.tsx` intercepts every navigation to another document, which a link click is, through the Navigation API's `navigate` event, and `useRoute` reads the address on every `currententrychange`; `route.ts` is the one module that parses and builds addresses.
 Every link stays a plain `<a href>`, so the browser itself opens a Cmd-click, a middle click or the context menu's new tab in a new tab.
+The one exception is a Cash flow cell, whose mouse clicks select cells, so its Cmd-click adds to the selection.
 
 **Reason:** about fifteen lines without a dependency, on an API stable in Firefox 147, Chrome 102 and Safari 26.2 and later.
 
@@ -373,12 +378,13 @@ The Brand or Category filter `^$` on Cash lists the transactions without that la
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-12-11 in a table-by-table review of the column widths and the mock round after it, with widths measured in Firefox at 1,100 and 1,440 px
+**Source:** maintainer decisions of 2026-12-11 in a table-by-table review of the column widths and the mock round after it, with widths measured in Firefox at 1,100 and 1,440 px, and of 2026-12-13 on the Cash flow table's month columns
 **Verification:** corroborated — — in the mock mode on 2026-12-11 no fit column clipped a value at either width, and an Account filter and the Transfers switch left every width unchanged
 **See:** apps.md#the-transactions-view-renders-only-the-rows-in-view — aed06490-f61d-426d-b8d9-053e22e6c23b — as of 2026-12-11
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-11
 
 Every column of a table is as wide as its widest content over all rows its tab lists, its header included, except the columns that fill the rest: Counterparty and Description in Cash, equal and at least 250 px each, Description in Depot, at least 250 px, and Account in Transfers and Accounts, Security in Securities, and the rule chips or a brand suggestion's name in the Rules view, each at least its widest content.
+The Cash flow table's month columns, a series of like columns, all take the width of the widest of them: the view lets the browser fit every column with every row shown, its closed folders' rows included, then gives each header label its column's content width, the widest month's for every month.
 A table too wide for its view scrolls sideways.
 Accounts and Securities let the browser's automatic table layout size their columns, a fit column marked by the header class `fit`; the Transactions table, which renders only the rows in view, lays out a hidden copy with each column's 50 longest texts and copies the widths; the Rules view's lists are one grid whose rows take its columns as subgrids, with one rule chip per line.
 
@@ -393,6 +399,8 @@ Accounts and Securities let the browser's automatic table layout size their colu
 **Rejected alternative:** widths measured over the rows the filters show, which gives the text columns the space a filter frees but shifts every column with each keystroke.
 
 **Consequence:** at a 1,100 px window Cash and Depot scroll sideways, and Securities too while its longest security name needs more than its share beside the donut.
+
+**Reason:** the maintainer wanted the Cash flow table's month columns of equal width, so its column lines run at even steps.
 
 ## Category icons load as one lazy chunk of every icon
 
@@ -455,13 +463,14 @@ It counts exactly what the Transactions view's Cash tab lists, cash transactions
 
 **Id:** a0111dac-bff3-4507-a40c-387324307217
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-12-12 in the first and third mock rounds of the Cash flow view, the panel's details the agent's design, confirmed with the plan
 **Verification:** corroborated — on 2026-12-12: on the local copy of production, the panels of Lebensmittel, Abos and No category for Nov 2026 linked to Cash tab lists with 15, 4 and 43 transactions and the same sums, and Back returned to each open panel
 **See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-12
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-12
 **See:** rules.md#each-brand-category-and-rule-links-to-the-transactions-it-matches — 86e158bc-d6f2-4844-ac9f-5234b8d85379 — as of 2026-12-12
+**Superseded by:** cdd6b1fa-ab21-4d65-9d67-fadf91aef137
 
 Clicking a filled cell goes to its address, `/cash-flow/8/2026-11` by category id and month or `/cash-flow/none/2026-11` for "No category", which marks the cell and opens a panel with the category's icon and path, the sum, the month and a link "15 transactions" to the Transactions view's Cash tab, filtered by the category as the Categories tab builds the filter and by the month on Date.
 Clicking the marked cell again, the panel's close button or Escape goes to `/cash-flow`.
@@ -482,23 +491,24 @@ Clicking the marked cell again, the panel's close button or Escape goes to `/cas
 
 **Id:** e1609896-4fd9-445c-8242-dcf03636b82a
 **Type:** decision
+**Type:** workaround
 **Status:** active
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-12-12 in the second to ninth mock rounds of the Cash flow view, chosen in part from HTML mockups of the alternatives; the collapsed rows' width rule the agent's design, confirmed with the plan
-**Verification:** corroborated — on 2026-12-12 in the mock mode: opened folders stayed open after a reload and after going to Accounts and back, closing three folders left every column width unchanged, and the Category header's text and the top-level icons started at the same x position
+**Verification:** corroborated — on 2026-12-13 on the local copy of production: Category stayed at 233.9 px and every month column at 99.9 px with Abos and Abos › Software open and closed; the first build's claim that collapsed rows count for the widths was contradicted by Category widening from 155.9 to 233.9 px when Software opened
 **See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-12
 **See:** apps.md#table-columns-fit-their-widest-content-and-one-or-two-fill-the-rest — 15db13a8-bbca-4aa3-8f39-a3cc290d7389 — as of 2026-12-12
 **See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-12
 
 A folder row has a chevron that opens and closes its subcategories; every folder starts closed, and the ids of the folders the user opens stay in the browser's `localStorage` under `cash-flow-open-categories`, so they stay open after leaving the view or reloading.
-A closed row stays in the table with `visibility: collapse`, so the columns keep their widths.
+A closed row is left out with `display: none`; the view measures the columns with every row shown before the first paint, so no column moves when a folder opens or closes.
 Rows indent 12 px per level, and one straight line in `--border-strong` per level runs from each open folder's chevron down its group, like a code editor's indent guides; folder rows otherwise look like every other row, without the Categories tab's grey or semibold, and the Category header starts where the top-level icons do.
 
 **Reason:** the maintainer wants the folders a user opened remembered and the table to open on the top-level rows only.
 
 **Reason:** a display choice kept in the browser needs no schema, API or release step.
 
-**Reason:** collapsed rows still count for the widths, as the other tables measure their columns over all rows, so no column moves when a folder opens or closes.
+**Reason:** the other tables measure their columns over all rows, so no column moves when a folder opens or closes; Firefox leaves rows with `visibility: collapse`, the first build's way, out of the column widths, so opening Abos › Software on the production copy widened Category from 155.9 to 233.9 px.
 
 **Reason:** the maintainer wanted the levels shown better and every row to look the same.
 
@@ -557,20 +567,24 @@ The panel's width is one custom property on `.content` in `style.css`, which pad
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer request and decisions in a planning dialogue of 2026-12-12, and the mock round after it
+**Source:** maintainer request and decisions in a planning dialogue of 2026-12-12, the mock round after it, and the planning on selecting several Cash flow cells, whose press rule is the agent's design, confirmed with the plan
 **Verification:** corroborated — in the mock mode on 2026-12-12: in Accounts, Transactions, Cash flow and Rules, clicks on openers switched the panel, clicks inside it and Cmd-clicks kept it, other clicks closed it, and Back from the sidebar's destination returned to an open Cash flow cell and brand suggestion
 **See:** apps.md#side-panels-sit-beside-the-content-below-the-page-head-and-narrow-it — e7d35ff5-6c73-4315-884e-0e5306955c23 — as of 2026-12-12
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-12
+**See:** apps.md#cash-flow-cells-are-selected-as-in-a-spreadsheet-by-the-views-own-code — bdc8118e-322d-4cce-a4a5-27ddcb50a5ca — as of 2026-12-12
 
 With a side panel open, a click anywhere outside it closes it, unless the click lands on an element that opens a panel, which switches the panel instead; a click inside the panel or with a modifier key held never closes it.
+A mouse click counts where its press began, a keyboard click where it lands.
 The closing click still does its own thing, so a column title sorts, a filter field takes focus, a Cash flow folder opens, an account is selected and a tab switches, each closing the panel.
-`Panel` holds the one listener; every opener carries the attribute `data-opens-panel`, and a panel kept in the address passes `inAddress`.
+`Panel` holds the click listener and, for the app's lifetime, one listener noting each press; every opener carries the attribute `data-opens-panel`, and a panel kept in the address passes `inAddress`.
 
 **Reason:** the maintainer wanted a panel gone as soon as the work moves elsewhere, and asked for every click but an opener to close it.
 
 **Reason:** a panel kept in the address, a Cash flow cell or a brand suggestion, leaves a click on a link to the link: every such link beside it leads to an address without the panel, and closing by navigation as well would add a second history entry, so Back from the sidebar's destination would land on the view without its panel.
 
 **Reason:** Cmd-click opens a screen in a new tab and leaves this tab where it is.
+
+**Reason:** after a drag across Cash flow cells, which open a panel, the browser sends the click to the cells' common ancestor, which opens none, so judged by the click alone every drag would close the panel it had just opened; the press is noted outside any panel, since a panel the drag opens starts listening after the press.
 
 **Rejected alternative:** only clicks on nothing interactive closing the panel, so that sorting, filtering and folders work beside an open panel.
 
@@ -585,3 +599,117 @@ The closing click still does its own thing, so a column title sorts, a filter fi
 **Consequence:** the Transactions list cannot be filtered beside an open transaction, since the click into a filter closes it.
 
 **Consequence:** a drag that selects text in the content ends in a click and closes the panel.
+
+**Rejected alternative:** swallowing the click after a drag with a one-time listener, which eats the next real click when no click follows; marking the whole Cash flow table as an opener, which keeps the panel on folder toggles.
+
+## Cash flow cells are selected as in a spreadsheet, by the view's own code
+
+**Id:** bdc8118e-322d-4cce-a4a5-27ddcb50a5ca
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer request and decisions in a planning dialogue and nine mock rounds of 2026-12-12 and a request after it, the gestures' details the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12 in the mock mode: a drag, a Shift-click, Cmd-clicks and a Cmd-drag gave the expected selections, and a quick click went from the old selection straight to the new one, with no state between them
+**See:** apps.md#the-browsers-navigation-api-follows-the-links — c075c691-545d-42a3-9ef0-154609bd942b — as of 2026-12-12
+**See:** apps.md#a-click-outside-a-side-panel-closes-it-unless-it-opens-a-panel — e75e99c3-6f8e-4c67-8265-04479b12e0db — as of 2026-12-12
+
+In the Cash flow table a drag from one month cell to another, or a Shift-click from the last click's cell, selects the rectangle between them over the rows shown; a Cmd-click or Ctrl-click, and a drag with either held, adds the rectangle to the selection, or takes it out when it starts on a selected cell.
+A plain click selects only its cell, and on the only selected cell deselects it; blank cells are selected like filled ones, alone too.
+A category's cell, all of it but a folder's chevron, selects its whole row in the same ways, a click, a Shift-click, a Cmd-click and a drag over the cells, and hovering it previews the row; a folder therefore opens and closes only by its chevron.
+A month's header selects its whole column in the same ways, the rows inside closed folders included.
+Every press takes effect when the mouse is released, a plain click too; the cells stay links, whose `href` serves the keyboard, a middle click and the context menu's new tab, while the view cancels every mouse click on them, so a Cmd-click no longer opens a cell in a new tab, unlike every other link in the frontend.
+`CashFlow.tsx` holds the gesture: a base selection, an anchor and a corner cell, and whether it adds or removes.
+
+**Reason:** the maintainer asked to select several cells "like a spreadsheet", in the conventions of Numbers, Excel and Google Sheets.
+
+**Reason:** the maintainer asked to select blank cells too, whole columns by their month, and whole rows, choosing the category name from a mockup of four ways, as a spreadsheet's row header selects its row.
+
+**Reason:** a plain click left to the link's own navigation showed the old selection again between release and click, a flicker the maintainer saw.
+
+**Rejected alternative:** TanStack Table 9's `cellSelectionFeature`, stable since August 2026, which adds 13.9 kB gzipped, about 5 % of the entry chunk, and needs the table rebuilt on its row and column model, while the address, the marking and the links' dragging stay the view's code either way; about 50 lines in the view do the same.
+
+**Rejected alternative:** Shift-click rectangles alone, recommended by the agent because every such selection has one Transactions list; Cmd-click single cells alone.
+
+**Rejected alternative:** for a whole row, a Total column after Category whose cell selects the row, at the width of one month column; a row handle shown on hover; no control of its own, which leaves Shift-clicking from the newest to the oldest of 36 months.
+
+**Rejected alternative:** Viselect, a rubber band over elements without Shift-click from an anchor; a full grid such as AG Grid, whose range selection is Enterprise, which would replace the table.
+
+**Consequence:** the month cells' text cannot be selected by dragging.
+
+## A Cash flow selection opens one panel at its own address, which links to its transactions when it is whole rows by months
+
+**Id:** cdd6b1fa-ab21-4d65-9d67-fadf91aef137
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-12 in the first and third mock rounds of the Cash flow view and in the planning dialogue on selecting several cells, the counting and the runs' reading the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12 on the local copy of production: Lebensmittel and Miete from Sep to Nov 2026 showed −2.917,21 € and 55 transactions and linked to a Cash tab list with the same footer, Back returned to the six marked cells, Lebensmittel · Nov 2026 with Miete · Sep 2026 showed −1.044,48 € and 16 transactions without a link, and Abos with Abos › Streaming in Nov 2026 showed −93,86 € and 4 transactions
+**See:** apps.md#cash-flow-cells-are-selected-as-in-a-spreadsheet-by-the-views-own-code — bdc8118e-322d-4cce-a4a5-27ddcb50a5ca — as of 2026-12-12
+**See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-12
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-12
+**See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-12
+
+The selection lives in the path as runs joined by `,`, each a row by category id, or `none` for "No category", and a month or a run of months adjacent in the table: `/cash-flow/8:2026-09..2026-11,1:2026-09..2026-11`, or `/cash-flow/8:2026-11` for one cell; a run reads as every month from its first to its last, so parsing needs no data, and a run that does not parse is dropped.
+Every selection opens a panel, a blank one at 0,00 € and 0 transactions: the selected rows' icon when there is one row, their paths joined by commas, the sum, Month or Months with the runs, and the transaction count.
+The count links to the Transactions view's Cash tab, filtered by the rows' category filters joined by `|` and the months' date filters joined by `|`, but only when the selection holds a transaction and every selected row covers the same months.
+A selection covering every month of the table, such as a whole row, links without a date filter, since the Cash tab lists only those months, and its panel reads "All months".
+A selection of every row, such as a whole month, links without a category filter and reads "All categories"; a whole month's sum is its net cash flow outside transfers.
+The sum counts each listed cash transaction once, also when a folder and its subcategory are both selected, through `selectionSum` in `figures.ts`.
+Clicking the only selected cell, the panel's close button or Escape goes to `/cash-flow`.
+
+**Reason:** the maintainer wanted a panel with the selection's details and the link to its transactions there; with the selection in the address, Back from the Transactions list returns to the open panel and a reload keeps it.
+
+**Reason:** the Transactions filters join columns by AND, so only a selection of whole rows by months has one list that holds exactly its transactions; counting each transaction once keeps the panel's sum equal to that list's footer.
+
+**Reason:** rows with runs of months stay readable, about 250 characters for 9 rows over 12 months, and keep their cells when folders open or categories are added.
+
+**Rejected alternative:** each cell as the link to the Transactions view, the first mock round's version; the selection as the view's own state, which closed the panel on Back.
+
+**Rejected alternative:** every cell listed in the address, recommended by the agent for its least code, about 1,000 characters for 9 rows over 12 months; the rectangles as drawn, whose rows are read from the tree, so a category sorted in later joins the selection.
+
+**Rejected alternative:** one link per selected row; Transactions filter sets joined by OR, which change that view's filter row, address and footer.
+
+**Rejected alternative:** an average per month, a sum per category or per month in the panel, left for later.
+
+**Rejected alternative:** adding the cells' sums as a spreadsheet does, which counts a folder's subcategory twice.
+
+**Consequence:** a selection of another shape, or without a transaction, shows its count without a link.
+
+**Consequence:** every selection made or closed adds a history entry; addresses of the earlier form `/cash-flow/8/2026-11` open the table without a panel.
+
+**Consequence:** an address of a cell inside a closed folder opens the panel while the cell's row stays hidden.
+
+## Cash flow marks hovered and selected cells by lines their neighbours share, the selection in blue
+
+**Id:** 204d1750-c592-4e69-a7a9-a8ca85e03819
+**Type:** decision
+**Type:** workaround
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-12 in eight mock rounds of selecting several Cash flow cells, the line ownership and the corners the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12 in the mock mode at 2× zoom: blocks, holes and steps of a selection drew single straight lines with closed corners in light and dark, the first row's under the sticky header included
+**See:** apps.md#cash-flow-cells-are-selected-as-in-a-spreadsheet-by-the-views-own-code — bdc8118e-322d-4cce-a4a5-27ddcb50a5ca — as of 2026-12-12
+**See:** apps.md#cash-flows-folders-start-closed-stay-open-per-browser-and-show-their-levels-by-straight-guide-lines — e1609896-4fd9-445c-8242-dcf03636b82a — as of 2026-12-12
+
+A hovered month cell gets a 1 px line in `--selection-hover`, a lighter variant of the selection blue, and a fill in `--selection-hover-fill`, a shade paler than the selection's; a selected cell, also while the mouse still draws it, 2 px lines in `--selection` and a fill in `--selection-fill`; the row gets no hover background in this table, and the month cells show the `cell` cursor.
+The table draws grey column lines between all its columns, header included, as it draws row lines.
+While the table is scrolled sideways, the fixed Category column draws its own right line, since the line to the first month belongs to the month's cells, which pass beneath it.
+Neighbouring cells share one line, marked or not: each month cell owns its left line, its bottom line, the grey row line, and the corner where the two meet, the last column its right line and corner too, and each month's header the first row's top line and corners; a line between two cells marked alike stays plain grey, so a selection or a hovered row shows only its outline, a line between cells marked differently takes the stronger mark, and a corner the strongest line meeting there.
+A 2 px vertical line lies inside the cell that owns it and a 2 px row line widens by 1 px into the cell above, so no row or column grows; the view keeps the hovered cell in its state, since a hovered cell's top and left lines belong to its neighbours.
+`--selection`, `--selection-fill`, `--selection-hover` and `--selection-hover-fill` are the frontend's one colour outside logos, status, gains and losses, chart series and pattern syntax.
+
+**Reason:** the maintainer wanted column lines as well as row lines, borders rather than a background, a subtle one on hover, one line between any two neighbours and none between two selected ones, 2 px for a selection, and the same look while drawing and once drawn; a colour for the selection, offered against the monochrome rule, was the maintainer's choice.
+
+**Reason:** a fill sets a cell left out of a Cmd-picked selection apart, since all four of its lines belong to selected neighbours and look selected.
+
+**Reason:** the vertical lines are inset shadows because a cell's left border met its grey bottom border in a slanted corner, which notched the row lines; a corner is a small square of its own because at a block's outer corner neither line through it belongs to a selected cell.
+
+**Rejected alternative:** the `--selected` grey background, the frontend's mark for one selected row, which marked cells only faintly in light; a box inside each cell, which doubled the line between two marked neighbours and ran beside the row lines.
+
+**Rejected alternative:** `--border-strong` for the hover line, the grey it had until 2026-12-13, which stood out from the grey grid by only 1.22:1 in light and 1.25:1 in dark.
+
+**Rejected alternative:** three greys for hovered, being drawn and selected; a light blue `--selecting` line while the mouse is held; the first blue, `#2563eb` and `#4f8ff7`, which the maintainer found too intense; borders alone without a fill, recommended by the agent; 1 px selection lines.
+
+**Consequence:** every hover move renders the table again, with four mark lookups per cell.
+
+**Consequence:** the Cash flow table marks a selection differently from the other tables' selected rows.
