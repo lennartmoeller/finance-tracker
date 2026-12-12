@@ -12,7 +12,7 @@ flowchart LR
     securities["Securities<br/>each security held or sold, and all together:<br/>invested money, market value, gain and distributions,<br/>each held security's share of the market value,<br/>and every day's market value and invested money"]
     list["Transactions<br/>the normalized transactions<br/>of one account or all of a type,<br/>a transfer in one row when both its sides are listed"]
     rules["Rules<br/>each brand's, category's and rule's<br/>number of cash transactions"]
-    cashFlow["Cash flow<br/>per month, the sum and number of cash transactions outside transfers<br/>of each category, a folder's including its subcategories',<br/>and of those without a category"]
+    cashFlow["Cash flow<br/>per month, the sum and number of cash transactions outside transfers<br/>of each category, a folder's including its subcategories',<br/>and of those without a category,<br/>and of any selection of these cells, each transaction counted once"]
   end
   accounts --> accountsView
   accounts --> list

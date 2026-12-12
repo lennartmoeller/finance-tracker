@@ -1,6 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 
+// A mouse click counts where its press began, since after a drag between two openers, such as Cash flow cells, the click lands on their common ancestor; the press is noted outside any panel, since a panel the drag opens starts listening after it.
+// The path, unlike the target's ancestors, survives a handler removing the pressed element, such as a button its confirmation replaces.
+let pressed: EventTarget[] = [];
+document.addEventListener("mousedown", (event) => {
+  pressed = event.composedPath();
+});
+
 export function Panel({
   label,
   head,
@@ -27,10 +34,9 @@ export function Panel({
     const closeOnClickOutside = (event: MouseEvent) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
         return;
-      // The path, unlike the target's ancestors, survives a handler removing the clicked element, such as a button its confirmation replaces.
-      const keeps = event
-        .composedPath()
-        .some((node) => node instanceof Element && node.matches(kept));
+      const keeps = (event.detail ? pressed : event.composedPath()).some(
+        (node) => node instanceof Element && node.matches(kept),
+      );
       if (!keeps) onClose();
     };
     addEventListener("keydown", closeOnEscape);

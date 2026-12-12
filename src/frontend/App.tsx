@@ -79,7 +79,11 @@ const views: View[] = [
     name: "Securities",
     Icon: ChartLine,
   },
-  { route: { view: "cash-flow", cell: null }, name: "Cash flow", Icon: Sheet },
+  {
+    route: { view: "cash-flow", selection: [] },
+    name: "Cash flow",
+    Icon: Sheet,
+  },
   {
     route: { view: "rules", tab: "brands", show: null, brandSuggestion: null },
     name: "Rules",
@@ -161,7 +165,7 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
         ) : route.view === "securities" ? (
           <Securities loading={loading} isin={route.isin} />
         ) : route.view === "cash-flow" ? (
-          <CashFlow loading={loading} cell={route.cell} />
+          <CashFlow loading={loading} selection={route.selection} />
         ) : route.view === "settings" ? (
           <Settings loading={loading} onChange={change} />
         ) : route.view === "rules" ? (

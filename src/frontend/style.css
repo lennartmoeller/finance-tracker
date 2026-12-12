@@ -4,6 +4,10 @@
   --surface: light-dark(#f6f6f8, #24242a);
   --hover: light-dark(#f0f0f3, #2a2a31);
   --selected: light-dark(#ececf0, #313139);
+  --selection-hover: light-dark(#a9c3f1, #3a5c96);
+  --selection-hover-fill: light-dark(#f7f9fe, #1f232c);
+  --selection: light-dark(#6f9be8, #4572bd);
+  --selection-fill: light-dark(#f2f6fd, #20252f);
   --border: light-dark(#e7e7eb, #2f2f37);
   --border-faint: light-dark(rgba(231, 231, 235, 0.45), rgba(47, 47, 55, 0.45));
   --border-strong: light-dark(#d2d2d9, #3e3e47);
