@@ -469,3 +469,26 @@ The images, the chart and the signed extension are built from the tag, and a `re
 **Rejected alternative:** Releasing every push to `main` through `lennartmoeller/next-version`, as until 2026-11-25, which released, deployed and signed a version for every merged pull request.
 
 **Consequence:** Merged pull requests wait on `main` until the next manual run, and the home network merges each new chart version once its CI passes, so this repository's required checks and the manual run are the gates before a release reaches the cluster.
+
+## Renovate proposes no PostgreSQL major
+
+**Id:** 8ed3c541-c1d7-4b70-825a-0df9a914ac2e
+**Type:** decision
+**Type:** constraint
+**Status:** active
+**Evidence:** inferred
+**Source:** conversation 2026-12-12, after Renovate's pull request #96 for postgres 19.0
+**Verification:** corroborated — the postgres 19 image's Dockerfile sets PGDATA to /var/lib/postgresql/19/docker beside 18's /var/lib/postgresql/18/docker
+**Revisit when:** the postgres image upgrades an older data directory by itself, or the maintainer wants new majors proposed again
+**See:** hosting.md#the-chart-brings-its-own-postgresql — 8d06b288-8164-4561-a4e8-a7bf80152a0d — as of 2026-12-12
+**See:** database.md#pgschema-brings-the-database-to-schemasql-before-the-backend-starts — 394c5719-fa83-4862-a00a-a71b972bebc3 — as of 2026-12-12
+
+`renovate.json` turns off major updates of the `postgres` image, which Compose and `chart/values.yaml` pin; minors and patches still come, and automerge.
+
+**Reason:** the official image keeps each major's data in its own directory under the volume, so a bumped image finds none, initializes an empty cluster beside the old one, and the migrate step builds an empty schema on it: production would come up without its data, which stays unread in the old directory. A major therefore stays a dump and restore by hand, and pgschema must support it first; as of 2.0.1 it covers PostgreSQL 14 to 18.
+
+**Rejected alternative:** dependency dashboard approval, which lists a new major in the Dependency Dashboard and opens its pull request only when ticked; it keeps the major visible, but differs from how `renovate.json` already keeps Node's image manual.
+
+**Rejected alternative:** closing each major's pull request, after which Renovate skips only that major and proposes the next one.
+
+The maintainer asked for no more pull requests for PostgreSQL majors; choosing this rule over the alternatives and the reason from the image's layout come from the coding agent's reading, which is why the evidence is inferred.
