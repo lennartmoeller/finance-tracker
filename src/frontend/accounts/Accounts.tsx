@@ -175,6 +175,7 @@ export function Accounts({
         <h1>Accounts</h1>
         <button
           className="button secondary"
+          data-opens-panel
           disabled={!loading.data}
           onClick={() => {
             setOpened({ panel: "account" });
@@ -232,6 +233,7 @@ function AccountActions({
       {exportFileOf(account) ? (
         <button
           className={className}
+          data-opens-panel
           title={labelled ? undefined : "Import file"}
           onClick={() => {
             onOpen({ panel: "import", id: account.id });
@@ -251,6 +253,7 @@ function AccountActions({
       />
       <button
         className={className}
+        data-opens-panel
         title={labelled ? undefined : "Edit"}
         onClick={() => {
           onOpen({ panel: "account", id: account.id });

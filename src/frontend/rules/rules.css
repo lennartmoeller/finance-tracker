@@ -1,7 +1,9 @@
 /* One grid for the whole list, whose rows take its columns as subgrids, so a column is as wide as its widest content in any row. */
 .owners {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  grid-template-columns:
+    max-content minmax(max-content, 1fr)
+    max-content max-content;
   grid-auto-rows: max-content;
   column-gap: 12px;
 }

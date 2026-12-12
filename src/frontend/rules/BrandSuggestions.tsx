@@ -61,6 +61,7 @@ export function BrandSuggestions({
             <div key={suggestion.pattern} className="owner">
               <a
                 className="brand-suggestion stretched"
+                data-opens-panel
                 href={href({ ...route, brandSuggestion: suggestion.pattern })}
                 aria-current={suggestion === opened || undefined}
                 onClick={() => {
@@ -155,6 +156,7 @@ function BrandSuggestionPanel({
   return (
     <Panel
       label="Brand suggestion"
+      inAddress
       head={
         <div className="panel-title">
           <div className="panel-name">Brand suggestion</div>

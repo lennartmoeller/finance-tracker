@@ -58,6 +58,7 @@ export function Rules({
           ) : (
             <button
               className="button secondary"
+              data-opens-panel
               disabled={!loading.data?.accounts.length}
               onClick={() => {
                 setEditing({});

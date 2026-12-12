@@ -62,6 +62,7 @@ export function RuleList<O extends Owner>({
               <div key={owner.id} className={folder ? "owner folder" : "owner"}>
                 <button
                   className="owner-name stretched"
+                  data-opens-panel
                   style={{ paddingLeft: depth * 20 }}
                   aria-pressed={owner === edited}
                   onClick={() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Sheet } from "lucide-react";
 import type { Data, Loading } from "../App.tsx";
 import { byId } from "../by-id.ts";
@@ -82,6 +82,13 @@ function MonthTable({
   useEffect(() => {
     localStorage.setItem(openKey, JSON.stringify([...open]));
   }, [open]);
+  const selectedElement = useRef<HTMLTableCellElement>(null);
+  useLayoutEffect(() => {
+    selectedElement.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [selected?.categoryId, selected?.month]);
   const { months, cells } = useMemo(
     () =>
       categoryMonthSums(
@@ -194,10 +201,12 @@ function MonthTable({
                   return cell ? (
                     <td
                       key={month}
+                      ref={isSelected(id, month) ? selectedElement : undefined}
                       className={`num filled${isSelected(id, month) ? " selected" : ""}`}
                     >
                       <a
                         className="stretched"
+                        data-opens-panel
                         href={cashFlowHref(
                           isSelected(id, month)
                             ? null
@@ -244,6 +253,7 @@ function MonthPanel({
   return (
     <Panel
       label="Month sum"
+      inAddress
       head={
         <>
           {row.icon && <CategoryIcon name={row.icon} />}
