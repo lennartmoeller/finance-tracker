@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   ListFilter,
   SettingsIcon,
+  Sheet,
   type LucideIcon,
 } from "lucide-react";
 import type { ApiClient } from "@finance-tracker/shared/client";
@@ -20,6 +21,7 @@ import type {
   Transaction,
 } from "@finance-tracker/shared/contract";
 import { Accounts } from "./accounts/Accounts.tsx";
+import { CashFlow } from "./cash-flow/CashFlow.tsx";
 import { Overview } from "./overview/Overview.tsx";
 import { href, useRoute, type Route } from "./route.ts";
 import { Rules } from "./rules/Rules.tsx";
@@ -77,6 +79,7 @@ const views: View[] = [
     name: "Securities",
     Icon: ChartLine,
   },
+  { route: { view: "cash-flow", cell: null }, name: "Cash flow", Icon: Sheet },
   {
     route: { view: "rules", tab: "brands", show: null, brandSuggestion: null },
     name: "Rules",
@@ -157,6 +160,8 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
           />
         ) : route.view === "securities" ? (
           <Securities loading={loading} isin={route.isin} />
+        ) : route.view === "cash-flow" ? (
+          <CashFlow loading={loading} cell={route.cell} />
         ) : route.view === "settings" ? (
           <Settings loading={loading} onChange={change} />
         ) : route.view === "rules" ? (

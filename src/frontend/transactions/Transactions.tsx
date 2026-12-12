@@ -39,8 +39,8 @@ import {
 } from "../brand-suggestions.ts";
 import { byId } from "../by-id.ts";
 import { CategoryName, categoryIcon } from "../CategoryIcon.tsx";
-import { categoryPath } from "../category-path.ts";
-import { cashFromStart, fromStart } from "../figures.ts";
+import { categoryPath } from "../category-tree.ts";
+import { listedCash, fromStart } from "../figures.ts";
 import {
   capitalized,
   formatAmount,
@@ -481,7 +481,7 @@ function TransactionList<P extends Part>({
     const start = data.settings.transactionsStart;
     const suggestionOf = new Map(
       brandSuggestions(
-        cashFromStart(data.transactions, start),
+        listedCash(data.transactions, start),
         data.dismissedBrandSuggestions,
       ).flatMap((suggestion) =>
         suggestion.transactions.map(({ id }) => [id, suggestion] as const),

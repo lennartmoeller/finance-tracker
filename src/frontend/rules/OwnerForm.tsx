@@ -12,7 +12,7 @@ import { PatternInput } from "../PatternInput.tsx";
 import { ruleMatcher } from "../rule-matcher.ts";
 import { transactionsHref } from "../TransactionsLink.tsx";
 import { IconPicker } from "./IconPicker.tsx";
-import { byName } from "./RuleList.tsx";
+import { byName } from "../by-name.ts";
 
 type Options = [value: string, label: string][];
 
@@ -65,8 +65,7 @@ function Matches({
     return blank;
   }
   const count = transactions.filter(
-    ({ cash, brandId, transferPartnerId }) =>
-      cash && transferPartnerId === null && holds(cash, brandId),
+    ({ cash, brandId }) => cash && holds(cash, brandId),
   ).length;
   const brand = brands?.find(({ id }) => id === rule.requiredBrandId);
   const filters = {

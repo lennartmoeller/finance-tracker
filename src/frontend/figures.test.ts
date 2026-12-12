@@ -6,6 +6,7 @@ import type {
 } from "@finance-tracker/shared/contract";
 import {
   balance,
+  categoryMonthSums,
   dailyBalances,
   dailyTotals,
   dailyValues,
@@ -195,4 +196,51 @@ test("the daily totals add the cash balance, carried past its last day, to the d
     { date: "2026-11-03", total: null, cash: 50, depots: null },
     { date: "2026-11-04", total: 62, cash: 50, depots: 12 },
   ]);
+});
+
+test("a category's month sum and count add its own transactions and its subcategories', outside transfers and from the start date on", () => {
+  const categories = [
+    { id: 1, parentId: null, name: "Abos", icon: null, rules: [] },
+    { id: 2, parentId: 1, name: "Netflix", icon: null, rules: [] },
+    { id: 3, parentId: 1, name: "Sky", icon: null, rules: [] },
+  ];
+  const paid = (
+    date: string,
+    amount: string,
+    categoryId: number | null,
+    transferPartnerId: number | null = null,
+  ) =>
+    ({ cash: { date, amount }, categoryId, transferPartnerId }) as Transaction;
+  const { months, cells } = categoryMonthSums(
+    [
+      paid("2025-12-31", "-99.00", 2),
+      paid("2026-01-15", "-13.99", 2),
+      paid("2026-01-20", "-37.39", 3),
+      paid("2026-02-15", "-13.99", 2),
+      paid("2026-02-27", "3420.00", null),
+      paid("2026-02-28", "-500.00", null, 7),
+    ],
+    categories,
+    "2026-01-01",
+  );
+  expect(months).toEqual(["2026-02", "2026-01"]);
+  expect(
+    Object.fromEntries(
+      [...cells].map(([id, ofMonth]) => [
+        String(id),
+        Object.fromEntries(ofMonth),
+      ]),
+    ),
+  ).toEqual({
+    1: {
+      "2026-02": { sum: "-13.99", count: 1 },
+      "2026-01": { sum: "-51.38", count: 2 },
+    },
+    2: {
+      "2026-02": { sum: "-13.99", count: 1 },
+      "2026-01": { sum: "-13.99", count: 1 },
+    },
+    3: { "2026-01": { sum: "-37.39", count: 1 } },
+    null: { "2026-02": { sum: "3420.00", count: 1 } },
+  });
 });

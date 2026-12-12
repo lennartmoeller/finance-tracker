@@ -5,7 +5,8 @@ import { Intro } from "../Intro.tsx";
 import { Logo } from "../Logo.tsx";
 import { exactly } from "../pattern.ts";
 import { OwnerForm } from "./OwnerForm.tsx";
-import { byName, type Kind, type OwnerPanelProps } from "./RuleList.tsx";
+import { byName } from "../by-name.ts";
+import type { Kind, OwnerPanelProps } from "./RuleList.tsx";
 
 export const brandKind: Kind<Brand> = {
   noun: "brand",

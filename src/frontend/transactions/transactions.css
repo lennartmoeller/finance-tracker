@@ -51,14 +51,6 @@ tr.month th {
   letter-spacing: 0.02em;
 }
 
-.panel-amount {
-  margin-top: 2px;
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-
 .account-meta {
   display: block;
   color: var(--muted);

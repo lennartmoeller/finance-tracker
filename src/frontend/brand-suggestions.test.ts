@@ -39,7 +39,6 @@ test("a brand suggestion is a counterparty's spelling whose transactions have no
       paid("Erika Musterfrau", probable),
       paid("AMAZON PAYMENTS EUROPE S.C.A."),
       paid("AMAZON PAYMENTS EUROPE S.C.A.", { brandId: 1 }),
-      paid("PayPal Europe S.a.r.l. et Cie S.C.A", { transferPartnerId: 99 }),
       paid(null),
     ],
     [],

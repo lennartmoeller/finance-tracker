@@ -19,7 +19,8 @@ import { Panel } from "../Panel.tsx";
 import { PatternText } from "../PatternInput.tsx";
 import { href, type Route } from "../route.ts";
 import { TransactionsLink, transactionsHref } from "../TransactionsLink.tsx";
-import { byName, type Editing } from "./RuleList.tsx";
+import { byName } from "../by-name.ts";
+import type { Editing } from "./RuleList.tsx";
 
 const dismissalOf = ({
   pattern,

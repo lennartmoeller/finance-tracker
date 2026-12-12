@@ -28,9 +28,6 @@ export type Kind<O extends Owner> = {
   OwnerPanel: (props: OwnerPanelProps<O>) => ReactNode;
 };
 
-export const byName = (a: { name: string }, b: { name: string }) =>
-  a.name.localeCompare(b.name);
-
 export type Editing =
   { id?: number; name?: string; rules?: RuleInput[] } | undefined;
 
