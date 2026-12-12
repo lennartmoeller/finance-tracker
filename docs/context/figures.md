@@ -1,6 +1,6 @@
 # Figures
 
-How the frontend's balances, gains and distributions count, why the frontend computes them, why the start balance keeps its meaning when the frontend sets it, and why the start date hides earlier transactions from lists, rule counts and charts without deleting them.
+How the frontend's balances, gains and distributions count, why the frontend computes them, why the start balance keeps its meaning when the frontend sets it, and why the start date hides earlier transactions from lists, rule counts, Cash flow sums and charts without deleting them.
 
 ## Gain percent of what the purchases cost
 
@@ -103,11 +103,12 @@ The Accounts view's edit form takes a cash account's start balance as one amount
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer request and decisions in a planning dialogue, 2026-11-17, with the scope and the frontend's part the agent's design, confirmed with the plan; the Transactions view's look decided in the settings page's mock round the same day; the Rules view's counts decided on 2026-11-17 and applied on 2026-12-07
-**Revisit when:** an evaluation, such as the Overview's statistics, needs a figure over the period since the start date rather than over an account's or a security's whole life
+**Source:** maintainer request and decisions in a planning dialogue, 2026-11-17, with the scope and the frontend's part the agent's design, confirmed with the plan; the Transactions view's look decided in the settings page's mock round the same day; the Rules view's counts decided on 2026-11-17 and applied on 2026-12-07; the Cash flow view's sums decided in its planning dialogue of 2026-12-12
+**Verification:** corroborated — on 2026-12-12: the Cash flow table's oldest month was January of the previous year in the mock mode's Start date state and Jan 2024 on the local copy of production
+**Revisit when:** another evaluation joins, such as the Overview's statistics, and needs a figure over an account's or a security's whole life
 **See:** figures.md#a-cash-balance-starts-from-an-optional-start-balance — a53f4fef-6c7a-463b-bf4d-189f9d8b24ff — as of 2026-11-17
 
-The installation's settings hold an optional day on which transactions begin: the Transactions view lists, counts and sums only transactions from that day on, the Rules view counts only those for each brand, category and rule, and every chart of the Accounts and the Securities view begins on it, opening with the balance, market value and invested money carried over from before.
+The installation's settings hold an optional day on which transactions begin: the Transactions view lists, counts and sums only transactions from that day on, the Rules view counts only those for each brand, category and rule, the Cash flow view sums only those per category and month, and every chart of the Accounts and the Securities view begins on it, opening with the balance, market value and invested money carried over from before.
 Every other figure counts every transaction: balances, market values, invested money, purchases, gains and distributions, and the lists of accounts and securities.
 The frontend applies it, since it computes every figure and needs the earlier transactions for the carried values, so `transaction.list`, `sync` and uploads are unbounded.
 
@@ -116,6 +117,8 @@ The frontend applies it, since it computes every figure and needs the earlier tr
 **Reason:** hiding rather than deleting keeps every balance and holding right without a second meaning for the start balance, and a later, earlier start date shows the hidden transactions again.
 
 **Reason:** a brand's, category's or rule's count in the Rules view then equals the number of rows its link lists in the Transactions view; counting every stored transaction had made brand Amazon count 190 while its link listed 156.
+
+**Reason:** a month sum in the Cash flow view then equals the footer of the Transactions list its panel links to.
 
 **Rejected alternative:** deleting the transactions before the start date and skipping them on every later sync and upload, which loses data only an old export file brings back, needs Sparkasse's start balance rewritten from 27.571,35 € to 14.120,70 €, and has to refuse a start date after a depot's first trade, whose shares are still held.
 

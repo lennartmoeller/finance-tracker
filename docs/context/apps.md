@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, and why every screen, the open brand suggestion included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its sums open a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow cell included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -150,15 +150,16 @@ The table stays a `<table>`, rows keep fixed heights, and no cell wraps.
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, of 2026-12-08 in the planning behind a transaction's way to its suggestion, and of 2026-12-11 in the mock round of the brand suggestions' tab
+**Source:** maintainer decisions of 2026-11-15 in the planning behind the change, of 2026-12-08 in the planning behind a transaction's way to its suggestion, of 2026-12-11 in the mock round of the brand suggestions' tab, and of 2026-12-12 in the mock rounds of the Cash flow view
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-11-15
 **See:** apps.md#brand-suggestions-have-a-tab-of-their-own-in-the-rules-view — 0104f04d-e5ed-4472-96c1-2b4564b075e6 — as of 2026-12-11
 **See:** rules.md#a-transactions-counterparty-row-links-to-its-brand-suggestion — 3d44cc37-52cc-45e6-b586-870ab377914e — as of 2026-12-11
+**See:** apps.md#a-cash-flow-sum-opens-a-panel-at-its-cells-own-address-which-links-to-its-transactions — a0111dac-bff3-4507-a40c-387324307217 — as of 2026-12-12
 
-The frontend's address holds where the user is: the path names the view and its tab or its selected account or security, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN and `/rules/categories`, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
+The frontend's address holds where the user is: the path names the view and its tab or its selected account, security or Cash flow cell, such as `/transactions/cash`, `/accounts/3` by the account's id, `/securities/IE00B4L5Y983` by ISIN, `/rules/categories` and `/cash-flow/8/2026-11` by category id and month, and on the Transactions view the query holds one filter per column, named by the column in lower case, and the sort, such as `?account=%5EING+Girokonto%24&sort=-amount`.
 On the Brand suggestions tab the query holds the open brand suggestion's pattern beside the switch's choice, such as `/rules/brand-suggestions?show=dismissed&brand-suggestion=%5EVISA+ANTHROPIC%24`.
-Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut, opening a brand suggestion from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's or brand suggestion's transactions.
-Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction and the edit panels stay out of the address, while the open brand suggestion's panel is in it and closing it goes to the address without it; saving a brand created from a brand suggestion opens that brand's panel in the Brands tab through the Navigation API's state, since a save is no link.
+Everything that moves to another screen is an `<a href>`: the sidebar, the tabs, the column titles' sort, selecting and deselecting an account or a security in its table, crumb and donut and a Cash flow cell, opening a brand suggestion from its row or from a transaction's panel, and every link to an account's, brand's, category's, rule's, brand suggestion's or Cash flow sum's transactions.
+Every link adds a history entry, while typing in a filter replaces the current one; the sidebar opens each view's first tab, and the open transaction, the edit panels and the Cash flow view's open folders stay out of the address, while the open brand suggestion's and Cash flow cell's panels are in it and closing one goes to the address without it; saving a brand created from a brand suggestion opens that brand's panel in the Brands tab through the Navigation API's state, since a save is no link.
 
 **Reason:** the maintainer opens screens in new tabs with Cmd-click and steps back with the browser's controls, and a reload or a bookmark shows the same screen again.
 
@@ -413,3 +414,106 @@ Accounts and Securities let the browser's automatic table layout size their colu
 **Rejected alternative:** Lucide's `DynamicIcon`, its own component for icons by name, which grows the entry by its map from each of 2,506 names to a chunk, loads every shown icon and search result by a request of its own, and emits 2,181 extra build files.
 
 **Consequence:** the first view with a category icon loads 185 KB gzipped once.
+
+## The Cash flow view sums every category's cash transactions per month
+
+**Id:** ff8414d8-8794-4d58-a935-ae61c52ca44b
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer request and decisions in a planning dialogue and nine mock rounds of 2026-12-12, with the counting and the months listed the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12: on the local copy of production the Nov 2026 column read Miete −605,44 €, Lebensmittel −439,04 €, Abos −93,86 € and No category +4.548,08 €, each equal to the footer of its Transactions link
+**See:** figures.md#the-start-date-bounds-what-the-frontend-lists-and-charts-never-what-is-stored — b3f30235-10b6-44eb-834e-d8193fac9465 — as of 2026-12-12
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-12
+**See:** apps.md#the-transactions-footer-counts-and-sums-the-matching-rows — 097ea4ad-edf7-4387-90be-b7f7576e96ee — as of 2026-12-12
+
+The Cash flow view, between Securities and Rules in the sidebar, holds one table: a row per category in the Categories tab's tree, a folder's cells summing its subcategories', a last row "No category", and a column per month that holds a cash transaction, the newest at the left.
+A cell shows its month's exact sum in euros and cents, signed and uncoloured like the Cash tab's Amount column, and stays blank in a month without transactions; neither rows nor months carry a total.
+It counts exactly what the Transactions view's Cash tab lists, cash transactions outside transfers from the start date on, through the frontend's `listedCash`, which the Rules view's counts and the brand suggestions share.
+
+**Reason:** the maintainer wants to see how much went to or came from each category month by month; with "No category", which held 1,675 of 2,512 cash transactions since 2024, salary among them, each month's rows cover all money in and out outside transfers.
+
+**Reason:** the newest month at the left opens the view on the latest months without scrolling, as the Transactions list shows the newest first.
+
+**Reason:** exact cents keep a sum equal to the footer of its Transactions list and a folder equal to its rows' sum.
+
+**Rejected alternative:** the tree without a "No category" row, which hides two thirds of the money; leaves only with their full path, which gives a folder such as `Abos` no sum.
+
+**Rejected alternative:** months oldest at the left with the view opening scrolled to the newest, recommended by the agent as running like the charts; one tab per year with a Year column, which still shows only January to July at 1,100 px.
+
+**Rejected alternative:** a Total row with each month's net cash flow, recommended by the agent and left out of the first version.
+
+**Rejected alternative:** whole euros, which fit two more months per screen but differ from the footer and can put a folder a euro off its rounded rows.
+
+**Rejected alternative:** Categories as the view's name, which clashes with the Rules view's tab; Spending, which the income rows do not fit.
+
+**Consequence:** about 6 months show at a 1,100 px window and 10 at 1,440 px before the table scrolls sideways under its fixed Category column.
+
+**Consequence:** a month without any cash transaction outside transfers gets no column.
+
+## A Cash flow sum opens a panel at its cell's own address, which links to its transactions
+
+**Id:** a0111dac-bff3-4507-a40c-387324307217
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-12 in the first and third mock rounds of the Cash flow view, the panel's details the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12: on the local copy of production, the panels of Lebensmittel, Abos and No category for Nov 2026 linked to Cash tab lists with 15, 4 and 43 transactions and the same sums, and Back returned to each open panel
+**See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-12
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-12
+**See:** rules.md#each-brand-category-and-rule-links-to-the-transactions-it-matches — 86e158bc-d6f2-4844-ac9f-5234b8d85379 — as of 2026-12-12
+
+Clicking a filled cell goes to its address, `/cash-flow/8/2026-11` by category id and month or `/cash-flow/none/2026-11` for "No category", which marks the cell and opens a panel with the category's icon and path, the sum, the month and a link "15 transactions" to the Transactions view's Cash tab, filtered by the category as the Categories tab builds the filter and by the month on Date.
+Clicking the marked cell again, the panel's close button or Escape goes to `/cash-flow`.
+
+**Reason:** the maintainer wanted a panel with the selection's details and the link to its transactions there, rather than a cell leading straight to the Transactions view; a sum is checked in one click against the footer, as the Rules view's brands, categories and rules link to their transactions.
+
+**Reason:** with the cell in the address, Back from the Transactions list returns to the open panel, a reload keeps it and Cmd-click opens it in a new tab; the path holds the selection as for accounts and securities, so it shares no query name with the Transactions view's `category` filter.
+
+**Rejected alternative:** each cell as the link to the Transactions view, the first mock round's version.
+
+**Rejected alternative:** the selection as the view's own state, as the open transaction's panel is, the agent's first choice, which closed the panel on Back.
+
+**Consequence:** every cell opened and closed adds a history entry.
+
+**Consequence:** an address of a cell inside a closed folder opens the panel while the cell's row stays hidden; whether such an address should open its folders was left unanswered.
+
+## Cash flow's folders start closed, stay open per browser, and show their levels by straight guide lines
+
+**Id:** e1609896-4fd9-445c-8242-dcf03636b82a
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-12 in the second to ninth mock rounds of the Cash flow view, chosen in part from HTML mockups of the alternatives; the collapsed rows' width rule the agent's design, confirmed with the plan
+**Verification:** corroborated — on 2026-12-12 in the mock mode: opened folders stayed open after a reload and after going to Accounts and back, closing three folders left every column width unchanged, and the Category header's text and the top-level icons started at the same x position
+**See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-12
+**See:** apps.md#table-columns-fit-their-widest-content-and-one-or-two-fill-the-rest — 15db13a8-bbca-4aa3-8f39-a3cc290d7389 — as of 2026-12-12
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-12
+
+A folder row has a chevron that opens and closes its subcategories; every folder starts closed, and the ids of the folders the user opens stay in the browser's `localStorage` under `cash-flow-open-categories`, so they stay open after leaving the view or reloading.
+A closed row stays in the table with `visibility: collapse`, so the columns keep their widths.
+Rows indent 12 px per level, and one straight line in `--border-strong` per level runs from each open folder's chevron down its group, like a code editor's indent guides; folder rows otherwise look like every other row, without the Categories tab's grey or semibold, and the Category header starts where the top-level icons do.
+
+**Reason:** the maintainer wants the folders a user opened remembered and the table to open on the top-level rows only.
+
+**Reason:** a display choice kept in the browser needs no schema, API or release step.
+
+**Reason:** collapsed rows still count for the widths, as the other tables measure their columns over all rows, so no column moves when a folder opens or closes.
+
+**Reason:** the maintainer wanted the levels shown better and every row to look the same.
+
+**Rejected alternative:** the open folders in the installation's settings in PostgreSQL, the same on every device but a schema change, an API change and a save per toggle.
+
+**Rejected alternative:** every folder open by default, the third mock round's version.
+
+**Rejected alternative:** `display: none` for closed rows, which lets a month column shrink when its widest sum hides.
+
+**Rejected alternative:** a file tree's lines with ticks and corners, the fourth round's version; faint lines with the hovered group darker; dashed lines; lines broken at every row; no lines; sums below the top level in grey, recommended by the agent with the lines; weight by level; grey only on top-level folders; a darker grey for top-level folders; space between top-level groups.
+
+**Rejected alternative:** the Categories tab's 20 px indent; 8 px, which put the lines right at the children's chevrons; 28 px.
+
+**Consequence:** another browser or computer, and a folder created later, start closed; the open folders are the frontend's only state kept in the browser.
+
+**Consequence:** the Cash flow table and the Categories tab draw their trees differently.
+
+**Consequence:** the mock mode and the dev server share `localhost:5173`, so fake and real category ids share one stored list there.

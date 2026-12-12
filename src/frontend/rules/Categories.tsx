@@ -1,57 +1,36 @@
 import { FolderTree } from "lucide-react";
 import type { Category } from "@finance-tracker/shared/contract";
-import type { Data } from "../App.tsx";
 import { byId } from "../by-id.ts";
 import { CategoryIcon, CategoryName, categoryIcon } from "../CategoryIcon.tsx";
-import { categoryPath } from "../category-path.ts";
+import {
+  categoryFilter,
+  categoryLineage,
+  categoryPath,
+  categoryTree,
+  isFolder,
+} from "../category-tree.ts";
 import { Intro } from "../Intro.tsx";
-import { exactly, literal } from "../pattern.ts";
 import { OwnerForm } from "./OwnerForm.tsx";
-import { byName, type Kind, type OwnerPanelProps } from "./RuleList.tsx";
-
-const isFolder = (data: Data, { id }: Category) =>
-  data.categories.some(({ parentId }) => parentId === id);
-
-const tree = (
-  data: Data,
-  parentId: number | null,
-  depth: number,
-): [Category, number, boolean][] =>
-  data.categories
-    .filter((category) => category.parentId === parentId)
-    .toSorted(byName)
-    .flatMap((category) => [
-      [category, depth, isFolder(data, category)],
-      ...tree(data, category.id, depth + 1),
-    ]);
+import type { Kind, OwnerPanelProps } from "./RuleList.tsx";
 
 export const categoryKind: Kind<Category> = {
   noun: "category",
-  rows: (data) => tree(data, null, 0),
+  rows: (data) => categoryTree(data.categories),
   name: (category, data) => (
     <CategoryName
       icon={categoryIcon(byId(data.categories), category)}
       text={category.name}
     />
   ),
-  filters: (category, data) => {
-    const path = categoryPath(byId(data.categories), category);
-    return {
-      category: isFolder(data, category)
-        ? `^${literal(path)}( › |$)`
-        : exactly(path),
-    };
-  },
+  filters: (category, data) => ({
+    category: categoryFilter(data.categories, category),
+  }),
   counts: (data) => {
     const categories = byId(data.categories);
     const counts = new Map<number | null, number>();
     for (const { categoryId } of data.transactions)
-      for (
-        let category = categories.get(categoryId);
-        category;
-        category = categories.get(category.parentId)
-      )
-        counts.set(category.id, (counts.get(category.id) ?? 0) + 1);
+      for (const { id } of categoryLineage(categories, categoryId))
+        counts.set(id, (counts.get(id) ?? 0) + 1);
     return counts;
   },
   intro: (
@@ -107,7 +86,9 @@ function CategoryPanel({
         parentId: String(category?.parentId ?? ""),
         icon: category?.icon ?? "",
       }}
-      rules={category && isFolder(data, category) ? undefined : rules}
+      rules={
+        category && isFolder(data.categories, category) ? undefined : rules
+      }
       brands={data.brands}
       onSave={({ name, parentId, icon }, rules) => {
         const input = {

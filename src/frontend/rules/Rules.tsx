@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { Change, Loading } from "../App.tsx";
-import { cashFromStart } from "../figures.ts";
+import { listedCash } from "../figures.ts";
 import { Loaded, SkeletonRows } from "../Loaded.tsx";
 import { href, type Route } from "../route.ts";
 import { ShowSwitch } from "../ShowSwitch.tsx";
@@ -74,7 +74,7 @@ export function Rules({
           {(data) => {
             const listed = {
               ...data,
-              transactions: cashFromStart(
+              transactions: listedCash(
                 data.transactions,
                 data.settings.transactionsStart,
               ),

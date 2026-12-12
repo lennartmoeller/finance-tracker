@@ -24,7 +24,7 @@ export const filtersOf = ({ pattern }: BrandSuggestion) => ({
 
 const counterpartyOf = ({ cash }: Transaction) => cash?.counterparty ?? "";
 
-// Expects the transactions cashFromStart() gives, as the Rules view counts them.
+// Expects the transactions listedCash() gives, as the Rules view counts them.
 export function brandSuggestions(
   transactions: Transaction[],
   dismissedBrandSuggestions: DismissedBrandSuggestion[],
@@ -35,10 +35,7 @@ export function brandSuggestions(
     ),
   );
   const spellings = Map.groupBy(
-    transactions.filter(
-      (transaction) =>
-        transaction.transferPartnerId === null && counterpartyOf(transaction),
-    ),
+    transactions.filter(counterpartyOf),
     (transaction) => counterpartyOf(transaction).toLowerCase(),
   );
   return [...spellings.values()]

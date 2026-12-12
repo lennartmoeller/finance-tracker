@@ -1,5 +1,6 @@
 import type {
   Account,
+  Category,
   DepotTransaction,
   Price,
   Transaction,
@@ -9,6 +10,8 @@ import {
   decimalSum,
   negated,
 } from "@finance-tracker/shared/decimal";
+import { byId } from "./by-id.ts";
+import { categoryLineage } from "./category-tree.ts";
 
 export type DepotFigures = {
   invested: string;
@@ -225,13 +228,50 @@ export function dailyValues(
 export const fromStart = (start: string | null, date: string) =>
   start === null || date >= start;
 
-export const cashFromStart = (
-  transactions: Transaction[],
-  start: string | null,
-) =>
+export const listedCash = (transactions: Transaction[], start: string | null) =>
   transactions.filter(
-    ({ cash }) => cash !== null && fromStart(start, cash.date),
+    ({ cash, transferPartnerId }) =>
+      cash !== null &&
+      transferPartnerId === null &&
+      fromStart(start, cash.date),
   );
+
+export function categoryMonthSums(
+  transactions: Transaction[],
+  categories: Category[],
+  start: string | null,
+) {
+  const byCategory = byId(categories);
+  const booked = listedCash(transactions, start).flatMap(
+    ({ cash, categoryId }) =>
+      cash
+        ? (categoryId === null
+            ? [null]
+            : categoryLineage(byCategory, categoryId).map(({ id }) => id)
+          ).map((row) => ({ row, month: cash.date.slice(0, 7), ...cash }))
+        : [],
+  );
+  const cells = new Map(
+    [...Map.groupBy(booked, ({ row }) => row)].map(([row, ofRow]) => [
+      row,
+      new Map(
+        [...Map.groupBy(ofRow, ({ month }) => month)].map(
+          ([month, ofMonth]) => [
+            month,
+            {
+              sum: decimalSum(ofMonth.map(({ amount }) => amount)),
+              count: ofMonth.length,
+            },
+          ],
+        ),
+      ),
+    ]),
+  );
+  const months = [...new Set(booked.map(({ month }) => month))]
+    .toSorted()
+    .toReversed();
+  return { months, cells };
+}
 
 export const since = <Day extends { date: string }>(
   start: string | null,

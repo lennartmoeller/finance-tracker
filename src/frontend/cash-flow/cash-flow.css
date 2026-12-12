@@ -1,0 +1,70 @@
+.cash-flow tbody tr {
+  cursor: default;
+}
+
+.cash-flow th:first-child,
+.cash-flow td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+
+.cash-flow thead th:first-child {
+  z-index: 3;
+  padding-left: 40px;
+}
+
+.cash-flow tbody tr:hover td {
+  background: var(--hover);
+}
+
+.cash-flow tbody td.filled {
+  position: relative;
+}
+
+.cash-flow tbody td.filled:hover,
+.cash-flow tbody td.selected {
+  background: var(--selected);
+}
+
+/* Unlike display: none, a collapsed row still counts for the column widths, so no column moves when a folder closes. */
+.cash-flow tr.hidden {
+  visibility: collapse;
+}
+
+.cash-flow .category {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cash-flow .toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cash-flow .toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cash-flow .toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.cash-flow .guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+}
