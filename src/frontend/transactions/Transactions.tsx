@@ -639,6 +639,7 @@ function TransactionList<P extends Part>({
       <tr
         key={keyOf(item)}
         className={isSelected(item.row) ? "selected" : undefined}
+        data-opens-panel
         onClick={() => {
           setSelectedId(isSelected(item.row) ? null : item.row.id);
         }}

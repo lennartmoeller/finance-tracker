@@ -236,14 +236,12 @@ a {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 5;
   display: flex;
   flex-direction: column;
-  width: 380px;
+  width: var(--panel-width);
   overflow: auto;
   border-left: 1px solid var(--border);
   background: var(--raised);
-  box-shadow: var(--shadow);
 }
 
 .panel-head {
@@ -316,11 +314,16 @@ a {
 }
 
 .content {
+  --panel-width: 380px;
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+.content:has(.panel) {
+  padding-right: var(--panel-width);
 }
 
 .scroll {

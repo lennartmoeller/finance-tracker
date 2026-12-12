@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its sums open a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow cell included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its sums open a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow cell included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -517,3 +517,71 @@ Rows indent 12 px per level, and one straight line in `--border-strong` per leve
 **Consequence:** the Cash flow table and the Categories tab draw their trees differently.
 
 **Consequence:** the mock mode and the dev server share `localhost:5173`, so fake and real category ids share one stored list there.
+
+## Side panels sit beside the content below the page head and narrow it
+
+**Id:** e7d35ff5-6c73-4315-884e-0e5306955c23
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer request and decisions in a planning dialogue of 2026-12-12, from screenshots of both layouts, a mock round and a look at the local copy of production
+**Verification:** corroborated — on 2026-12-12: in the mock mode and on the local copy of production, every panel's content ended at the panel's left edge and the page head kept its width; in the mock mode at 1,440 px, a marked Cash flow cell for May 2026 was in sight after a click and after Back from its transactions, and one for November 2025 after a reload
+**Revisit when:** a panel needs another width, or a view renders its panel outside its content area
+**See:** apps.md#a-cash-flow-sum-opens-a-panel-at-its-cells-own-address-which-links-to-its-transactions — a0111dac-bff3-4507-a40c-387324307217 — as of 2026-12-12
+**See:** apps.md#table-columns-fit-their-widest-content-and-one-or-two-fill-the-rest — 15db13a8-bbca-4aa3-8f39-a3cc290d7389 — as of 2026-12-12
+
+Every side panel, the `Panel` component also inside `EditPanel`, sits at the right of its view's content area from the page head's bottom line to the window's bottom, and the content narrows to the panel's left edge while it is open; the page head keeps its full width.
+The panel's width is one custom property on `.content` in `style.css`, which pads the content area while it holds a panel, so no view's code takes part.
+
+**Reason:** a panel over the content hid what lay under it: at a 1,100 px window the Transactions table's Amount column could never be seen beside a transaction's panel, and a clicked Cash flow cell near the right edge lay under the panel it opened.
+
+**Reason:** below the page head, titles, tabs, "New account", "New brand" and the Transfers switch keep their place whether a panel is open or not.
+
+**Rejected alternative:** the panel over the content, the earlier layout, with a shadow to mark it floating.
+
+**Rejected alternative:** the panel at full height beside the page head, which narrows the head and moves its buttons on every open and close.
+
+**Rejected alternative:** leaving Cash flow's scroll as it is, which keeps the cell a panel describes out of sight.
+
+**Rejected alternative:** cutting long rule chips with an ellipsis, which can hide a pattern's `$` anchor, or wrapping them, against one line per chip, so that the Rules lists' counts stay in sight beside a panel.
+
+**Consequence:** opening and closing a panel reflows the content: fill columns narrow and the Accounts chart redraws.
+
+**Consequence:** beside a panel every table keeps its column widths and minimums and scrolls sideways where they need more room, as at a narrow window, so with a long rule chip the Rules › Brands list's counts and links are reached by scrolling.
+
+**Consequence:** a marked Cash flow cell can end past the narrowed edge, and after Back or a reload the table starts again at the newest month, so the view scrolls the marked cell into sight whenever it becomes marked; a cell already in sight does not move.
+
+## A click outside a side panel closes it unless it opens a panel
+
+**Id:** e75e99c3-6f8e-4c67-8265-04479b12e0db
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer request and decisions in a planning dialogue of 2026-12-12, and the mock round after it
+**Verification:** corroborated — in the mock mode on 2026-12-12: in Accounts, Transactions, Cash flow and Rules, clicks on openers switched the panel, clicks inside it and Cmd-clicks kept it, other clicks closed it, and Back from the sidebar's destination returned to an open Cash flow cell and brand suggestion
+**See:** apps.md#side-panels-sit-beside-the-content-below-the-page-head-and-narrow-it — e7d35ff5-6c73-4315-884e-0e5306955c23 — as of 2026-12-12
+**See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-12-12
+
+With a side panel open, a click anywhere outside it closes it, unless the click lands on an element that opens a panel, which switches the panel instead; a click inside the panel or with a modifier key held never closes it.
+The closing click still does its own thing, so a column title sorts, a filter field takes focus, a Cash flow folder opens, an account is selected and a tab switches, each closing the panel.
+`Panel` holds the one listener; every opener carries the attribute `data-opens-panel`, and a panel kept in the address passes `inAddress`.
+
+**Reason:** the maintainer wanted a panel gone as soon as the work moves elsewhere, and asked for every click but an opener to close it.
+
+**Reason:** a panel kept in the address, a Cash flow cell or a brand suggestion, leaves a click on a link to the link: every such link beside it leads to an address without the panel, and closing by navigation as well would add a second history entry, so Back from the sidebar's destination would land on the view without its panel.
+
+**Reason:** Cmd-click opens a screen in a new tab and leaves this tab where it is.
+
+**Rejected alternative:** only clicks on nothing interactive closing the panel, so that sorting, filtering and folders work beside an open panel.
+
+**Rejected alternative:** the first click outside only closing the panel, as a popup menu does, which makes every action beside an open panel take two clicks.
+
+**Rejected alternative:** a form with unsaved changes staying open on outside clicks, which needs a signal from three forms that their fields changed.
+
+**Rejected alternative:** telling openers apart by whether a panel is open after the click, which depends on when React commits relative to the document's listener, or by element kind, which cannot tell a sort link from a Cash flow cell's link.
+
+**Consequence:** a click outside the account form, "New account" or a brand's or category's form drops unsaved changes, as Escape, the close button and a click on another row do.
+
+**Consequence:** the Transactions list cannot be filtered beside an open transaction, since the click into a filter closes it.
+
+**Consequence:** a drag that selects text in the content ends in a click and closes the panel.
