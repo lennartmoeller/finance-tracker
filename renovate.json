@@ -36,6 +36,13 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["node"],
       "enabled": false
+    },
+    {
+      "description": "A PostgreSQL major changes by hand with a dump and restore, because the new image starts an empty data directory beside the old one.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }

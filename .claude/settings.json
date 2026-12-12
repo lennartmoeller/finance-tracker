@@ -1,6 +1,8 @@
 {
   "enabledPlugins": {
-    "ethos@lennartmoeller": true
+    "ethos@lennartmoeller": true,
+    "empty-house-refactoring@lennartmoeller": true,
+    "list-github-findings@lennartmoeller": true
   },
   "extraKnownMarketplaces": {
     "lennartmoeller": {
