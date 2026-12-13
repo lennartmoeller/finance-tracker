@@ -24,6 +24,7 @@ const paid = (
   probableTransfer: null,
   brandId: null,
   categoryId: null,
+  annotation: null,
   ...mark,
 });
 

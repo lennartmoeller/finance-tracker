@@ -60,6 +60,13 @@ const depotTransaction = z.object({
 
 export type DepotTransaction = z.infer<typeof depotTransaction>;
 
+const annotation = z.object({
+  categoryId: z.int().nullable(),
+  note: z.string().trim().min(1).nullable(),
+});
+
+export type Annotation = z.infer<typeof annotation>;
+
 const transaction = z.object({
   id: z.int(),
   accountId: z.int(),
@@ -78,6 +85,7 @@ const transaction = z.object({
     .nullable(),
   brandId: z.int().nullable(),
   categoryId: z.int().nullable(),
+  annotation: annotation.nullable(),
 });
 
 export type Transaction = z.infer<typeof transaction>;
@@ -155,6 +163,7 @@ export const contract = {
     .output(z.object({ imported: z.int(), skipped: z.int() })),
   transaction: {
     list: oc.output(z.array(transaction)),
+    annotate: oc.input(annotation.extend({ id: z.int() })),
   },
   transfer: {
     pin: oc.input(z.object({ id: z.int(), partnerId: z.int() })),

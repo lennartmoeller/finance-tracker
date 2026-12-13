@@ -8,4 +8,4 @@
 - Give every colour a token on `:root` in `style.css`, written as one `light-dark()` value.
 - Format money, numbers and dates in German through `format.ts`, and word labels in English with the code's terms.
 - Leave a table cell without a value blank, with neither a dash nor a stand-in icon such as a letter from another column.
-- Size every table column to its widest content over all rows of its tab, header included, except one or two fill columns that share the rest with a minimum and a series of like columns, such as months, which all take the widest one's width, and let a table too wide for its view scroll sideways.
+- Size every table column to its widest content over all rows of its tab, header included, up to a maximum where raw bank texts run long, except one or two fill columns that share the rest with a minimum and a series of like columns, such as months, which all take the widest one's width, and let a table too wide for its view scroll sideways.

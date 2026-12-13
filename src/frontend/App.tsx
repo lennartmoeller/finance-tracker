@@ -47,6 +47,7 @@ export type Api = Pick<
   | "dismissedBrandSuggestion"
   | "settings"
   | "sync"
+  | "transaction"
   | "transfer"
 >;
 

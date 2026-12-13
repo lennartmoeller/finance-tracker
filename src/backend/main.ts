@@ -7,6 +7,7 @@ import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/node";
 import pg from "pg";
 import { contract } from "@finance-tracker/shared/contract";
+import { annotateTransaction } from "./annotations.ts";
 import {
   createAccount,
   listAccounts,
@@ -75,6 +76,9 @@ const handler = new RPCHandler(
         fetchMissingLogos(db, LOGO_DEV_SECRET_KEY);
         return listTransactions(db);
       }),
+      annotate: os.transaction.annotate.handler(({ input }) =>
+        annotateTransaction(db, input),
+      ),
     },
     transfer: {
       pin: os.transfer.pin.handler(({ input }) => pinTransfer(db, input)),

@@ -20,7 +20,7 @@ export const brandKind: Kind<Brand> = {
       </span>
     </span>
   ),
-  filters: (brand) => ({ brand: exactly(brand.name) }),
+  filters: (brand) => ({ counterparty: exactly(brand.name) }),
   counts: (data) => {
     const counts = new Map<number | null, number>();
     for (const { brandId } of data.transactions)

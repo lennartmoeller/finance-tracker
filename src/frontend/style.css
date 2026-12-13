@@ -578,6 +578,7 @@ tbody tr.selected td {
 .fields > div {
   display: grid;
   grid-template-columns: 96px 1fr;
+  align-items: center;
   gap: 12px;
   padding: 7px 20px;
 }

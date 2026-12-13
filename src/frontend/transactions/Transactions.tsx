@@ -60,6 +60,7 @@ import { PatternInput } from "../PatternInput.tsx";
 import { href, type Route, type Sort, type TransactionTab } from "../route.ts";
 import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
+import { CategorySelect, NoteInput } from "./Annotation.tsx";
 import {
   TransactionPanel,
   type Field,
@@ -94,12 +95,15 @@ export type Row<P extends Part = Part> = Labelled &
 
 type Side = { row: Row; fields: () => Field[] };
 
-// Without fill a column is as wide as its widest content; fill columns share the rest, each at least its minimum in pixels or its widest content.
+// Without fill a column is as wide as its widest content, up to its maximum in pixels; fill columns share the rest, each at least its minimum in pixels or its widest content.
 type Column<P extends Part> = {
   name: string;
   fill?: number | "content";
+  max?: number;
   className?: string;
   text: (row: Row<P>) => string | null | undefined;
+  // A text the cell does not show, which the filter searches beside the text.
+  hidden?: (row: Row<P>) => string | null;
   // The text whose length ranks a row for measuring, where the cell shows more than its filter text.
   measure?: (row: Row<P>) => string;
   cell?: (row: Row<P>) => ReactNode;
@@ -146,13 +150,11 @@ const dateColumn: Column<Part> = {
   order: ({ part }) => part.date,
 };
 
-const descriptionColumn: Column<Part> = {
-  name: "Description",
+const noteColumn: Column<Part> = {
+  name: "Note",
   fill: 250,
-  className: "muted",
-  text: (row) => unlessTransfer(row, row.part.description),
-  cell: (row) =>
-    unlessTransfer(row, row.part.description)?.replaceAll("\n", " "),
+  text: ({ annotation }) => annotation?.note,
+  hidden: (row) => unlessTransfer(row, row.part.description),
 };
 
 const amountColumn: Column<Part> = {
@@ -270,9 +272,12 @@ const cashKind: Kind<CashTransaction> = {
     dateColumn,
     accountColumn(false),
     {
-      name: "Brand",
-      text: ({ brand }) => brand?.name,
-      cell: (row) => row.brand && named(row, row.brand.name),
+      name: "Counterparty",
+      max: 300,
+      text: ({ brand, part }) => brand?.name ?? part.counterparty,
+      hidden: ({ brand, part }) => (brand ? part.counterparty : null),
+      cell: (row) =>
+        row.brand ? named(row, row.brand.name) : row.part.counterparty,
     },
     {
       name: "Category",
@@ -280,32 +285,12 @@ const cashKind: Kind<CashTransaction> = {
       cell: ({ category, categoryIcon }) =>
         category && <CategoryName icon={categoryIcon} text={category.name} />,
     },
-    {
-      name: "Counterparty",
-      fill: 250,
-      text: ({ part }) => part.counterparty,
-    },
-    descriptionColumn,
+    noteColumn,
     amountColumn,
   ],
-  fields: ({
-    part,
-    brand,
-    categoryIcon,
-    categoryPath,
-    transferPartnerId,
-    brandSuggestion,
-  }) => [
+  fields: ({ part, brand, transferPartnerId, brandSuggestion }) => [
     ...(transferPartnerId === null
-      ? ([
-          ["Brand", brand?.name],
-          [
-            "Category",
-            categoryPath && (
-              <CategoryName icon={categoryIcon} text={categoryPath} />
-            ),
-          ],
-        ] satisfies Field[])
+      ? ([["Brand", brand?.name]] satisfies Field[])
       : []),
     [
       "Counterparty",
@@ -355,7 +340,7 @@ const depotKind: Kind<DepotTransaction> = {
         <span className="type-badge">{capitalized(part.type)}</span>
       ),
     },
-    descriptionColumn,
+    noteColumn,
     {
       name: "Quantity",
       className: "num",
@@ -446,7 +431,8 @@ const paramOf = (name: string) => name.toLowerCase();
 
 type Item<P extends Part> = { month: string } | { row: Row<P> };
 
-type Searched<P extends Part> = { row: Row<P>; texts: string[] };
+// Each column's text first, then the hidden text its filter also searches.
+type Searched<P extends Part> = { row: Row<P>; texts: string[][] };
 
 const headHeight = 64;
 const measuredTexts = 50;
@@ -519,7 +505,15 @@ function TransactionList<P extends Part>({
         if (!shown || !fromStart(start, shown.part.date)) return [];
         const row: Row<P> = { ...side, ...shown };
         if (!kind.lists(row)) return [];
-        return [{ row, texts: columns.map(({ text }) => text(row) ?? "") }];
+        return [
+          {
+            row,
+            texts: columns.map(({ text, hidden }) => {
+              const behind = hidden?.(row);
+              return behind ? [text(row) ?? "", behind] : [text(row) ?? ""];
+            }),
+          },
+        ];
       }),
     };
   }, [data, columns, kind]);
@@ -546,11 +540,15 @@ function TransactionList<P extends Part>({
   const [widths, setWidths] = useState<number[]>([]);
   useLayoutEffect(() => {
     setWidths(
-      [...(measured.current?.querySelectorAll("thead th") ?? [])].map((th) =>
-        Math.ceil(th.getBoundingClientRect().width),
+      [...(measured.current?.querySelectorAll("thead th") ?? [])].map(
+        (th, index) =>
+          Math.min(
+            Math.ceil(th.getBoundingClientRect().width),
+            columns[index]?.max ?? Infinity,
+          ),
       ),
     );
-  }, [samples]);
+  }, [samples, columns]);
   const minWidth = columns.reduce(
     (sum, { fill }, index) =>
       sum + (typeof fill === "number" ? fill : (widths[index] ?? 0)),
@@ -583,7 +581,9 @@ function TransactionList<P extends Part>({
     ({ row, texts }) =>
       (route.show === null ||
         (route.show === "confirmed") === (row.partner !== undefined)) &&
-      active.every(([index, regex]) => regex.test(texts[index] ?? "")),
+      active.every(([index, regex]) =>
+        texts[index]?.some((text) => regex.test(text)),
+      ),
   );
   const merged = mergedTransfers(matching);
   const sortColumn = columns.find(({ name }) => sortOf(name));
@@ -593,7 +593,7 @@ function TransactionList<P extends Part>({
           const [x, y] = sortColumn.order
             ? [sortColumn.order(a.row), sortColumn.order(b.row)]
             : [a.texts, b.texts].map(
-                (texts) => texts[columns.indexOf(sortColumn)] ?? "",
+                (texts) => texts[columns.indexOf(sortColumn)]?.[0] ?? "",
               );
           const compared =
             typeof x === "number" && typeof y === "number"
@@ -821,7 +821,32 @@ function TransactionList<P extends Part>({
               onChange={onChange}
             />
           }
-          sides={panelSides(kind, selected)}
+          sides={panelSides(kind, selected, (row) => [
+            ...(row.cash && row.transferPartnerId === null
+              ? ([
+                  [
+                    "Category",
+                    <CategorySelect
+                      key={row.id}
+                      id={row.id}
+                      annotation={row.annotation}
+                      path={row.categoryPath}
+                      categories={data.categories}
+                      onChange={onChange}
+                    />,
+                  ],
+                ] satisfies Field[])
+              : []),
+            [
+              "Note",
+              <NoteInput
+                key={row.id}
+                id={row.id}
+                annotation={row.annotation}
+                onChange={onChange}
+              />,
+            ],
+          ])}
           onClose={() => {
             setSelectedId(null);
           }}
@@ -863,11 +888,12 @@ function mergedTransfers<P extends Part>(listed: Searched<P>[]) {
 function panelSides<P extends Part>(
   kind: Kind<P>,
   row: Row<P>,
+  annotationFields: (row: Row) => Field[],
 ): [PanelSide] | [from: PanelSide, to: PanelSide] {
-  const sideOfRow = ({ account, part }: Row, fields: Field[]) => ({
-    account,
-    date: part.date,
-    fields,
+  const sideOfRow = (side: Row, fields: Field[]) => ({
+    account: side.account,
+    date: side.part.date,
+    fields: [...annotationFields(side), ...fields],
   });
   const own = sideOfRow(row, kind.fields(row));
   if (!row.partner) return [own];

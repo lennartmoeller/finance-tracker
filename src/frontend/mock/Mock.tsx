@@ -219,6 +219,23 @@ function fakeBackend(state: keyof typeof dataStates) {
           categories: categories.filter((category) => category.id !== id),
         })),
     },
+    transaction: {
+      list: async () => (await load()).transactions,
+      annotate: ({ id, ...annotation }) =>
+        store(({ transactions }) => ({
+          transactions: transactions.map((transaction) =>
+            transaction.id === id
+              ? {
+                  ...transaction,
+                  annotation:
+                    annotation.categoryId === null && annotation.note === null
+                      ? null
+                      : annotation,
+                }
+              : transaction,
+          ),
+        })),
+    },
     transfer: {
       pin: ({ id, partnerId }) =>
         store(({ transactions }) => ({
