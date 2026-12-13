@@ -294,6 +294,42 @@ a {
   letter-spacing: -0.01em;
 }
 
+.toggle {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+}
+
 .icon-button {
   display: grid;
   flex: none;

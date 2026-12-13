@@ -60,9 +60,21 @@ const depotTransaction = z.object({
 
 export type DepotTransaction = z.infer<typeof depotTransaction>;
 
+const note = z.string().trim().min(1).nullable();
+
+// A split's category is the one set by hand, or null where the transaction's rules give it.
+const split = z.object({
+  amount: decimal,
+  categoryId: z.int().nullable(),
+  note,
+});
+
+export type Split = z.infer<typeof split>;
+
 const annotation = z.object({
   categoryId: z.int().nullable(),
-  note: z.string().trim().min(1).nullable(),
+  note,
+  splits: z.array(split),
 });
 
 export type Annotation = z.infer<typeof annotation>;

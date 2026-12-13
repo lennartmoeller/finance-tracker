@@ -194,3 +194,158 @@ table.fixed {
 .measure table {
   width: max-content;
 }
+
+.tree-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+table.tree thead tr:first-child th:first-child,
+table.tree tr.month th,
+table.tree tr.filters th:first-child .pattern-input {
+  padding-left: 40px;
+}
+
+tr.split td:first-child {
+  position: relative;
+}
+
+tr.split .guide {
+  left: 28px;
+}
+
+.split-section {
+  padding: 0 20px;
+}
+
+.split-section h3 {
+  padding-top: 14px;
+}
+
+.split-section .field-message {
+  margin-bottom: 14px;
+}
+
+/* Full-width rows with faint lines, as the brand suggestion panel's brands. */
+.split-rows {
+  display: grid;
+  margin: 0 -20px;
+}
+
+.split-rows > * {
+  min-height: 37px;
+  padding: 4px 20px;
+}
+
+.split-rows > :not(:first-child) {
+  border-top: 1px solid var(--border-faint);
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  column-gap: 8px;
+  align-items: center;
+}
+
+.split-row:hover,
+.split-add:hover {
+  background: var(--hover);
+}
+
+.split-add {
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.split-add:first-child {
+  border-top: 0;
+}
+
+.split-add svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 1px;
+}
+
+.bare {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+select.bare {
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select.bare:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.bare:focus-visible {
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+
+.split-amount,
+.split-rest {
+  width: 88px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-rest,
+.split-new {
+  color: var(--muted);
+}
+
+.split-note {
+  grid-column: 1 / 3;
+  padding-left: 26px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.split-note::placeholder,
+.split-amount::placeholder {
+  color: var(--faint);
+}
+
+.split-remove {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.split-row:hover .split-remove {
+  visibility: visible;
+}
+
+.split-remove:hover {
+  color: var(--text);
+}
+
+.split-remove svg {
+  width: 14px;
+  height: 14px;
+}

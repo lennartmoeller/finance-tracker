@@ -12,6 +12,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
+  ChevronRight,
   EyeOff,
   Inbox,
   Lightbulb,
@@ -60,7 +61,7 @@ import { PatternInput } from "../PatternInput.tsx";
 import { href, type Route, type Sort, type TransactionTab } from "../route.ts";
 import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
-import { CategorySelect, NoteInput } from "./Annotation.tsx";
+import { CategorySelect, NoteInput, SplitSection } from "./Annotation.tsx";
 import {
   TransactionPanel,
   type Field,
@@ -77,20 +78,28 @@ type Shown<P extends Part> = {
   title: string | null;
 };
 
-type Labelled = Transaction & {
-  brand: Brand | undefined;
+type CategoryLabels = {
   category: Category | undefined;
   categoryPath: string | undefined;
   categoryIcon: string | null;
-  brandSuggestion: BrandSuggestion | undefined;
 };
 
+type Labelled = Transaction &
+  CategoryLabels & {
+    brand: Brand | undefined;
+    note: string | null;
+    brandSuggestion: BrandSuggestion | undefined;
+  };
+
+// A split's row is its transaction's with the split's own category, note and amount.
 export type Row<P extends Part = Part> = Labelled &
   Shown<P> & {
     account: Account;
     partner: Side | undefined;
     suggested: Side | undefined;
     merged: boolean;
+    splits: Row<P>[];
+    splitIndex: number | null;
   };
 
 type Side = { row: Row; fields: () => Field[] };
@@ -108,6 +117,8 @@ type Column<P extends Part> = {
   measure?: (row: Row<P>) => string;
   cell?: (row: Row<P>) => ReactNode;
   order?: (row: Row<P>) => number | string;
+  // A split's row shows its own value in this column and leaves the others empty.
+  perSplit?: true;
 };
 
 type Kind<P extends Part> = {
@@ -115,7 +126,33 @@ type Kind<P extends Part> = {
   lists: (row: Row<P>) => boolean;
   columns: Column<P>[];
   fields: (row: Row<P>) => Field[];
+  splits?: true;
 };
+
+const categoryLabels = (
+  categories: Map<number | null, Category>,
+  category: Category | undefined,
+): CategoryLabels => ({
+  category,
+  categoryPath: category && categoryPath(categories, category),
+  categoryIcon: categoryIcon(categories, category),
+});
+
+const splitRows = <P extends Part>(
+  row: Row<P>,
+  categories: Map<number | null, Category>,
+): Row<P>[] =>
+  (row.annotation?.splits ?? []).map((split, splitIndex) => ({
+    ...row,
+    ...categoryLabels(
+      categories,
+      categories.get(split.categoryId ?? row.categoryId),
+    ),
+    note: split.note,
+    part: { ...row.part, amount: split.amount },
+    splits: [],
+    splitIndex,
+  }));
 
 const amountOf = (
   { amount, currency }: Part,
@@ -129,6 +166,9 @@ const transferIcon = (
 );
 
 const sends = ({ part }: Row) => part.amount?.startsWith("-") ?? false;
+
+const categorised = ({ cash, transferPartnerId }: Row) =>
+  cash !== null && transferPartnerId === null;
 
 const unlessTransfer = ({ transferPartnerId }: Row, text: string | null) =>
   transferPartnerId === null ? text : null;
@@ -153,13 +193,15 @@ const dateColumn: Column<Part> = {
 const noteColumn: Column<Part> = {
   name: "Note",
   fill: 250,
-  text: ({ annotation }) => annotation?.note,
+  text: ({ note }) => note,
   hidden: (row) => unlessTransfer(row, row.part.description),
+  perSplit: true,
 };
 
 const amountColumn: Column<Part> = {
   name: "Amount",
   className: "num",
+  perSplit: true,
   text: ({ part }) => part.amount && formatPlainAmount(part.amount),
   cell: ({ part, merged }) =>
     merged ? (
@@ -284,10 +326,12 @@ const cashKind: Kind<CashTransaction> = {
       text: ({ categoryPath }) => categoryPath,
       cell: ({ category, categoryIcon }) =>
         category && <CategoryName icon={categoryIcon} text={category.name} />,
+      perSplit: true,
     },
     noteColumn,
     amountColumn,
   ],
+  splits: true,
   fields: ({ part, brand, transferPartnerId, brandSuggestion }) => [
     ...(transferPartnerId === null
       ? ([["Brand", brand?.name]] satisfies Field[])
@@ -429,10 +473,14 @@ export function Transactions({
 
 const paramOf = (name: string) => name.toLowerCase();
 
-type Item<P extends Part> = { month: string } | { row: Row<P> };
+type Tree = { open: boolean; forced: boolean };
 
-// Each column's text first, then the hidden text its filter also searches.
-type Searched<P extends Part> = { row: Row<P>; texts: string[][] };
+type Item<P extends Part> = { month: string } | { row: Row<P>; tree?: Tree };
+
+// Each column's text first, then the hidden text its filter also searches; a split's texts also hold its transaction's.
+type Texts<P extends Part> = { row: Row<P>; texts: string[][] };
+
+type Searched<P extends Part> = Texts<P> & { splits: Texts<P>[] };
 
 const headHeight = 64;
 const measuredTexts = 50;
@@ -452,6 +500,7 @@ function TransactionList<P extends Part>({
 }) {
   const { columns } = kind;
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const lastValidRegexes = useRef(new Map<string, RegExp>());
   const scrollBox = useRef<HTMLDivElement>(null);
   const address = href(route);
@@ -475,13 +524,16 @@ function TransactionList<P extends Part>({
     );
     const sides = new Map(
       data.transactions.flatMap((transaction) => {
-        const category = categories.get(transaction.categoryId);
         const labelled = {
           ...transaction,
+          ...categoryLabels(
+            categories,
+            transaction.annotation?.splits.length
+              ? undefined
+              : categories.get(transaction.categoryId),
+          ),
           brand: brands.get(transaction.brandId),
-          category,
-          categoryPath: category && categoryPath(categories, category),
-          categoryIcon: categoryIcon(categories, category),
+          note: transaction.annotation?.note ?? null,
           brandSuggestion: suggestionOf.get(transaction.id),
         };
         const account = accounts.get(transaction.accountId);
@@ -498,20 +550,32 @@ function TransactionList<P extends Part>({
       row.partner = sideById(row.transferPartnerId);
       row.suggested = sideById(row.probableTransfer?.partnerId);
     }
+    const textsOf = (row: Row<P>) =>
+      columns.map(({ text, hidden }) => {
+        const behind = hidden?.(row);
+        return behind ? [text(row) ?? "", behind] : [text(row) ?? ""];
+      });
     return {
       sides: [...sides.values()].map(({ row }) => row),
       searched: [...sides.values()].flatMap(({ row: side }) => {
         const shown = kind.shown(side);
         if (!shown || !fromStart(start, shown.part.date)) return [];
-        const row: Row<P> = { ...side, ...shown };
+        const row: Row<P> = { ...side, ...shown, splits: [] };
         if (!kind.lists(row)) return [];
+        if (kind.splits && row.transferPartnerId === null)
+          row.splits = splitRows(row, categories);
+        const texts = textsOf(row);
         return [
           {
             row,
-            texts: columns.map(({ text, hidden }) => {
-              const behind = hidden?.(row);
-              return behind ? [text(row) ?? "", behind] : [text(row) ?? ""];
-            }),
+            texts,
+            splits: row.splits.map((split) => ({
+              row: split,
+              texts: textsOf(split).map((own, index) => [
+                ...own,
+                ...(texts[index] ?? []).filter(Boolean),
+              ]),
+            })),
           },
         ];
       }),
@@ -525,7 +589,7 @@ function TransactionList<P extends Part>({
     for (const { fill, text, measure = text } of columns) {
       if (typeof fill === "number") continue;
       const byText = new Map<string, Row<P>>();
-      for (const { row } of searched) {
+      for (const row of searched.flatMap(({ row }) => [row, ...row.splits])) {
         const key = measure(row) ?? "";
         if (!byText.has(key)) byText.set(key, row);
       }
@@ -577,48 +641,104 @@ function TransactionList<P extends Part>({
       : sortOf(name)?.descending
         ? null
         : { column: paramOf(name), descending: true };
-  const matching = searched.filter(
-    ({ row, texts }) =>
-      (route.show === null ||
-        (route.show === "confirmed") === (row.partner !== undefined)) &&
-      active.every(([index, regex]) =>
-        texts[index]?.some((text) => regex.test(text)),
-      ),
-  );
+  const matches = ({ texts }: Texts<P>) =>
+    active.every(([index, regex]) =>
+      texts[index]?.some((text) => regex.test(text)),
+    );
+  // A split transaction lists when one of its splits matches, keeping only the matching splits.
+  const matching = searched.flatMap((item) => {
+    if (
+      route.show !== null &&
+      (route.show === "confirmed") !== (item.row.partner !== undefined)
+    )
+      return [];
+    if (!item.splits.length) return matches(item) ? [item] : [];
+    const splits = item.splits.filter(matches);
+    return splits.length ? [{ ...item, splits }] : [];
+  });
   const merged = mergedTransfers(matching);
   const sortColumn = columns.find(({ name }) => sortOf(name));
-  const rows = (
-    sortColumn
-      ? merged.toSorted((a, b) => {
-          const [x, y] = sortColumn.order
-            ? [sortColumn.order(a.row), sortColumn.order(b.row)]
-            : [a.texts, b.texts].map(
-                (texts) => texts[columns.indexOf(sortColumn)]?.[0] ?? "",
-              );
-          const compared =
-            typeof x === "number" && typeof y === "number"
-              ? x - y
-              : String(x).localeCompare(String(y), "de-DE");
-          return route.sort?.descending ? -compared : compared;
-        })
-      : merged
-  ).map(({ row }) => row);
+  const listed = sortColumn
+    ? merged.toSorted((a, b) => {
+        const [x, y] = sortColumn.order
+          ? [sortColumn.order(a.row), sortColumn.order(b.row)]
+          : [a.texts, b.texts].map(
+              (texts) => texts[columns.indexOf(sortColumn)]?.[0] ?? "",
+            );
+        const compared =
+          typeof x === "number" && typeof y === "number"
+            ? x - y
+            : String(x).localeCompare(String(y), "de-DE");
+        return route.sort?.descending ? -compared : compared;
+      })
+    : merged;
+  const rows = listed.map(({ row }) => row);
   const months = !sortColumn || sortColumn === dateColumn;
   const total = decimalSum(
-    matching.flatMap(({ row }) => row.part.amount ?? []),
+    matching.flatMap(({ row, splits }) =>
+      (splits.length ? splits.map((split) => split.row) : [row]).flatMap(
+        ({ part }) => part.amount ?? [],
+      ),
+    ),
   );
   const isSelected = ({ id, partner }: Row) =>
     selectedId !== null &&
     (id === selectedId || partner?.row.id === selectedId);
   const selected = rows.find(isSelected);
-  const items = rows.flatMap((row, index): Item<P>[] =>
-    months &&
-    row.part.date.slice(0, 7) !== rows[index - 1]?.part.date.slice(0, 7)
-      ? [{ month: row.part.date }, { row }]
-      : [{ row }],
-  );
+  const items = listed.flatMap(({ row, splits }, index): Item<P>[] => {
+    const month =
+      months &&
+      row.part.date.slice(0, 7) !== rows[index - 1]?.part.date.slice(0, 7)
+        ? [{ month: row.part.date }]
+        : [];
+    if (!splits.length) return [...month, { row }];
+    const forced = splits.length < row.splits.length;
+    const open = forced || opened.has(row.id);
+    return [
+      ...month,
+      { row, tree: { open, forced } },
+      ...(open ? splits.map((split) => ({ row: split.row })) : []),
+    ];
+  });
   const keyOf = (item: Item<P>) =>
-    "month" in item ? `month-${item.month.slice(0, 7)}` : item.row.id;
+    "month" in item
+      ? `month-${item.month.slice(0, 7)}`
+      : `${String(item.row.id)}-${String(item.row.splitIndex)}`;
+  const toggle = (id: number) => {
+    setOpened((before) => {
+      const after = new Set(before);
+      if (!after.delete(id)) after.add(id);
+      return after;
+    });
+  };
+  // Every row of a tab with splits starts with the toggle's slot, so all dates line up.
+  const treeCell = (item: { row: Row<P>; tree?: Tree }, content: ReactNode) => {
+    if (!kind.splits) return content;
+    const { row, tree } = item;
+    return (
+      <span className="tree-cell">
+        {row.splitIndex !== null && <span className="guide" />}
+        {tree ? (
+          <button
+            type="button"
+            className="toggle"
+            aria-label={`${tree.open ? "Close" : "Open"} the splits`}
+            aria-expanded={tree.open}
+            disabled={tree.forced}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggle(row.id);
+            }}
+          >
+            <ChevronRight />
+          </button>
+        ) : (
+          <span className="toggle" />
+        )}
+        {content}
+      </span>
+    );
+  };
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -638,17 +758,32 @@ function TransactionList<P extends Part>({
     ) : (
       <tr
         key={keyOf(item)}
-        className={isSelected(item.row) ? "selected" : undefined}
+        className={
+          [
+            isSelected(item.row) && "selected",
+            item.row.splitIndex !== null && "split",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         data-opens-panel
         onClick={() => {
           setSelectedId(isSelected(item.row) ? null : item.row.id);
         }}
       >
-        {columns.map(({ name, className, text, cell }) => (
-          <td key={name} className={className}>
-            {cell ? cell(item.row) : text(item.row)}
-          </td>
-        ))}
+        {columns.map(({ name, className, text, cell, perSplit }, index) => {
+          const content =
+            item.row.splitIndex !== null && !perSplit
+              ? null
+              : cell
+                ? cell(item.row)
+                : text(item.row);
+          return (
+            <td key={name} className={className}>
+              {index ? content : treeCell(item, content)}
+            </td>
+          );
+        })}
       </tr>
     );
   const spacer = (height: number) =>
@@ -695,7 +830,7 @@ function TransactionList<P extends Part>({
       {searched.length ? (
         <div className="scroll" ref={scrollBox}>
           <div className="measure" aria-hidden>
-            <table ref={measured}>
+            <table ref={measured} className={kind.splits && "tree"}>
               <thead>
                 <tr>
                   {columns.map(({ name, className }) => (
@@ -710,22 +845,31 @@ function TransactionList<P extends Part>({
               </thead>
               <tbody>
                 {samples.map((row) => (
-                  <tr key={row.id}>
-                    {columns.map(({ name, className, fill, text, cell }) => (
-                      <td key={name} className={className}>
-                        {typeof fill === "number"
-                          ? null
-                          : cell
-                            ? cell(row)
-                            : text(row)}
-                      </td>
-                    ))}
+                  <tr key={keyOf({ row })}>
+                    {columns.map(
+                      ({ name, className, fill, text, cell }, index) => {
+                        const content =
+                          typeof fill === "number"
+                            ? null
+                            : cell
+                              ? cell(row)
+                              : text(row);
+                        return (
+                          <td key={name} className={className}>
+                            {index ? content : treeCell({ row }, content)}
+                          </td>
+                        );
+                      },
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <table className="fixed" style={{ minWidth }}>
+          <table
+            className={kind.splits ? "fixed tree" : "fixed"}
+            style={{ minWidth }}
+          >
             <colgroup>
               {columns.map(({ name, fill }, index) => (
                 <col
@@ -821,8 +965,25 @@ function TransactionList<P extends Part>({
               onChange={onChange}
             />
           }
+          splits={
+            categorised(selected) && (
+              <SplitSection
+                key={`splits-${String(selected.id)}`}
+                id={selected.id}
+                annotation={selected.annotation}
+                amount={selected.part.amount ?? "0.00"}
+                rulesCategoryId={
+                  (selected.annotation?.categoryId ?? null) === null
+                    ? selected.categoryId
+                    : undefined
+                }
+                categories={data.categories}
+                onChange={onChange}
+              />
+            )
+          }
           sides={panelSides(kind, selected, (row) => [
-            ...(row.cash && row.transferPartnerId === null
+            ...(categorised(row) && !row.annotation?.splits.length
               ? ([
                   [
                     "Category",
@@ -870,6 +1031,8 @@ function sideOf<P extends Part>(
     partner: undefined,
     suggested: undefined,
     merged: false,
+    splits: [],
+    splitIndex: null,
   };
   return { row, fields: () => kind.fields(row) };
 }

@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a brand or else the counterparty and the user's note, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how a transaction's panel sets its category and note, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its cells are selected as in a spreadsheet and marked, how a selection opens a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow selection included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a brand or else the counterparty and the user's note, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how it shows a split transaction's splits below its row and which of them a filter opens, how a transaction's panel sets its category and note and lists its splits, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its cells are selected as in a spreadsheet and marked, how a selection opens a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow selection included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -776,3 +776,54 @@ The table marks no category set by hand.
 **Reason:** setting one transaction's category or note is a single change, as the transfer section's buttons are, so it needs no form.
 
 **Rejected alternative:** a form with Save and Cancel, as the Rules view's panels have; a mark on categories set by hand in the Category column.
+
+## A split transaction is one row whose splits open below it, and a filter opens it to the splits it matches
+
+**Id:** f987fb14-368c-4819-9c72-b8f37ffaf432
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue, after an HTML mockup of three layouts, and in its mock rounds
+**Verification:** corroborated — on 2026-12-13 on the local copy of production: with one receipt split, Lebensmittel's and Sky's November lists added up to their Cash flow cells, −429,04 € and −47,39 €
+**See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-13
+**See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-13
+**See:** apps.md#the-transactions-footer-counts-and-sums-the-matching-rows — 097ea4ad-edf7-4387-90be-b7f7576e96ee — as of 2026-12-13
+**See:** apps.md#cash-flows-folders-start-closed-stay-open-per-browser-and-show-their-levels-by-straight-guide-lines — e1609896-4fd9-445c-8242-dcf03636b82a — as of 2026-12-13
+**See:** apps.md#the-cash-flow-view-sums-every-categorys-cash-transactions-per-month — ff8414d8-8794-4d58-a935-ae61c52ca44b — as of 2026-12-13
+
+In the Cash tab a split transaction's row looks like any other's without a category; a chevron in its Date cell opens and closes rows for its splits, which show only their category, note and amount under the Cash flow view's straight guide line.
+Every Date cell of the tab starts with the chevron's 16 px slot, and the Date header, its filter and the month label start where the dates do; every split transaction starts closed on each visit.
+A filter tests each split with its own texts and every text of its transaction: a transaction whose splits all match lists closed with its whole amount, one whose splits partly match lists opened to those splits, which the chevron cannot close, and the footer adds only their amounts.
+
+**Reason:** the maintainer wants the bank's booking visible as one row and its splits a click away, with styles and behaviour the Cash flow view's folders already have.
+
+**Reason:** every link from the Cash flow view keeps listing exactly what its cell sums, such as REWE's −80,00 € Groceries split under Category `groceries`, and the rows shown add up to the footer.
+
+**Rejected alternative:** the splits as rows of their own in place of the transaction, recommended by the agent as the simplest, which hides the booking and its note from the table; the splits always shown below it; one row with the splits only in the panel, under which a Category filter sums the whole booking.
+
+**Rejected alternative:** the transaction always closed under a filter, whose row then shows more than the footer adds; the whole transaction matching as soon as one split does, whose footer no longer equals the Cash flow cell.
+
+**Rejected alternative:** opened split transactions remembered per browser, as Cash flow's folders are, recommended by the agent.
+
+## A transaction's panel lists its splits as the brand suggestion panel lists brands, the first split holding the rest
+
+**Id:** 699657ff-7bf9-46ea-8735-fc9fdd348b4e
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue and in mock rounds 1 to 3
+**See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-13
+**See:** apps.md#a-transactions-panel-sets-its-category-and-note-in-place-and-saves-at-once — e4503570-cbd1-40b7-9d52-ae08ce8c1258 — as of 2026-12-13
+**See:** rules.md#a-brand-suggestions-panel-adds-it-to-a-brand-at-one-click — 8d0c3381-1cc6-49fa-bc86-961a6829936d — as of 2026-12-13
+
+Below the transfer section, every cash transaction outside transfers has a Splits section of full-width rows with faint lines and a hover background: "Split" on an unsplit transaction, and on a split one a row per split with its category's icon, a borderless category select, its amount, a × on hover and its note below, closed by "Add split".
+The first split's amount is never typed: it is the transaction's amount minus the others', so every change saves at once; an amount that would leave it at 0 is refused with a message, and removing the last other split undoes the split.
+Once split, the transaction's Category row leaves the panel; its Note row stays the transaction's own note.
+
+**Reason:** the common case takes one typed amount, and no unbalanced state exists between two changes.
+
+**Reason:** the maintainer found the brand suggestion panel's list "way nicer designed" than boxed fields.
+
+**Rejected alternative:** typing every split's amount with a line of what is left to assign, and Save and Cancel as in the Rules view's panels.
+
+**Rejected alternative:** boxed amount, select and note fields with "Split" and "Add split" buttons, mock round 1's design.

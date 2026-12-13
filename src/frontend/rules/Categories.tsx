@@ -9,6 +9,7 @@ import {
   categoryTree,
   isFolder,
 } from "../category-tree.ts";
+import { booked } from "../figures.ts";
 import { Intro } from "../Intro.tsx";
 import { OwnerForm } from "./OwnerForm.tsx";
 import type { Kind, OwnerPanelProps } from "./RuleList.tsx";
@@ -27,11 +28,16 @@ export const categoryKind: Kind<Category> = {
   }),
   counts: (data) => {
     const categories = byId(data.categories);
-    const counts = new Map<number | null, number>();
-    for (const { categoryId } of data.transactions)
+    const counted = new Map<number | null, Set<number>>();
+    for (const { id: transaction, categoryId } of booked(
+      data.transactions,
+      null,
+    ))
       for (const { id } of categoryLineage(categories, categoryId))
-        counts.set(id, (counts.get(id) ?? 0) + 1);
-    return counts;
+        counted.set(id, (counted.get(id) ?? new Set()).add(transaction));
+    return new Map(
+      [...counted].map(([id, transactions]) => [id, transactions.size]),
+    );
   },
   intro: (
     <Intro

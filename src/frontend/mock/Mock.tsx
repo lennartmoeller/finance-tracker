@@ -228,7 +228,9 @@ function fakeBackend(state: keyof typeof dataStates) {
               ? {
                   ...transaction,
                   annotation:
-                    annotation.categoryId === null && annotation.note === null
+                    annotation.categoryId === null &&
+                    annotation.note === null &&
+                    !annotation.splits.length
                       ? null
                       : annotation,
                 }

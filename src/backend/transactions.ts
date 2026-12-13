@@ -45,15 +45,24 @@ export async function listTransactions(db: Pool): Promise<Transaction[]> {
       ) end as depot,
       brand.id as "brandId",
       coalesce(annotation.category_id, category.id) as "categoryId",
-      case when annotation.transaction_id is not null then json_build_object(
+      case when annotation.transaction_id is not null or split.transaction_id is not null then json_build_object(
         'categoryId', annotation.category_id,
-        'note', annotation.note
+        'note', annotation.note,
+        'splits', coalesce(split.splits, '[]')
       ) end as annotation
     from transactions
     left join cash_transactions cash on cash.transaction_id = transactions.id
     left join depot_transactions depot on depot.transaction_id = transactions.id
     left join transfer_corrections correction on correction.transaction_id = transactions.id
     left join annotations annotation on annotation.transaction_id = transactions.id
+    left join (
+      select transaction_id, json_agg(json_build_object(
+        'amount', amount::text,
+        'categoryId', category_id,
+        'note', note
+      ) order by id) as splits
+      from splits group by transaction_id
+    ) split on split.transaction_id = transactions.id
     left join securities on securities.isin = depot.isin
     left join logos security_logo on security_logo.isin = depot.isin
     left join brand on brand.transaction_id = transactions.id
