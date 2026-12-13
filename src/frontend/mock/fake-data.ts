@@ -155,6 +155,7 @@ const leaves: [path: string, ...rules: FakeRule[]][] = [
     { brand: "Lidl" },
     { brand: "EDEKA" },
   ],
+  ["Gifts"],
   ["Housing › Rent", { counterparty: "hausverwaltung" }],
   ["Housing › Utilities", { counterparty: "stadtwerke" }],
   ["Income › Interest", { description: "zinsen|interest payment" }],
@@ -176,6 +177,7 @@ const leaves: [path: string, ...rules: FakeRule[]][] = [
 const icons: Record<string, string> = {
   "Bank fees": "Landmark",
   Food: "Utensils",
+  Gifts: "Gift",
   "Food › Groceries": "ShoppingBasket",
   Housing: "House",
   "Housing › Utilities": "RetiredIcon",
@@ -473,16 +475,26 @@ export function fakeData(): Data {
       ...unlabelled,
     });
   const everydayIban = fakeNumber("ING", "cash", everyday - 1);
-  // Sets the user's category and note on the transaction pushed last.
-  const annotate = (path: string | null, note: string | null) => {
+  const categoryIdOf = (path: string | null) =>
+    categories.find(
+      (category) => categoryPath(byId(categories), category) === path,
+    )?.id ?? null;
+  // Sets the user's category, note and splits on the transaction pushed last.
+  const annotate = (
+    path: string | null,
+    note: string | null,
+    splits: [amount: number, path: string | null, note: string | null][] = [],
+  ) => {
     const last = transactions.at(-1);
     if (last)
       last.annotation = {
-        categoryId:
-          categories.find(
-            (category) => categoryPath(byId(categories), category) === path,
-          )?.id ?? null,
+        categoryId: categoryIdOf(path),
         note,
+        splits: splits.map(([amount, path, note]) => ({
+          amount: amount.toFixed(2),
+          categoryId: categoryIdOf(path),
+          note,
+        })),
       };
   };
   const depot = (
@@ -620,8 +632,14 @@ export function fakeData(): Data {
           "AMAZON PAYMENTS EUROPE S.C.A.",
           "Prime Video Kanal-Abo",
         ),
-      27: () =>
-        cash(everyday, date, 3120, "Beispiel AG", `LOHN/GEHALT ${period}`),
+      27: () => {
+        cash(everyday, date, 3120, "Beispiel AG", `LOHN/GEHALT ${period}`);
+        if (today.getTime() - date.getTime() < 31 * 86_400_000)
+          annotate(null, null, [
+            [3220, null, null],
+            [-100, "Food › Eating out", "Canteen meals"],
+          ]);
+      },
       28: () => {
         cash(everyday, date, -300, "Alex Example", "Sparen");
         cash(reserve, date, 300, "Alex Example", "Sparen");
@@ -781,6 +799,23 @@ export function fakeData(): Data {
     "302-4589127-1180344 Amazon.de",
   );
   annotate("Personal care", "Electric toothbrush");
+  cash(
+    everyday,
+    daysAgo(16),
+    -89.97,
+    "AMAZON PAYMENTS EUROPE S.C.A.",
+    "302-7741920-5528113 Amazon.de",
+  );
+  annotate(null, null, [
+    [-39.99, null, "Kettle"],
+    [-29.99, "Gifts", "Book for Tom"],
+    [-19.99, "Personal care", null],
+  ]);
+  cash(everyday, daysAgo(4), -130, "VISA EDEKA CENTER 2231", card(daysAgo(4)));
+  annotate(null, "Saturday shop", [
+    [-80, null, null],
+    [-50, "Gifts", "Present for Anna"],
+  ]);
   for (const [ago, amount] of [
     [13, -31.8],
     [48, -12.45],

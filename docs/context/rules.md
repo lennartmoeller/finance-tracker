@@ -1,6 +1,6 @@
 # Rules
 
-Why brands and categories follow from rules matched in PostgreSQL, why each rule is tried on every transaction in turn, why a category set by hand wins over them, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, which icon a category carries, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
+Why brands and categories follow from rules matched in PostgreSQL, why each rule is tried on every transaction in turn, why a category set by hand wins over them, which category a split takes, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, which icon a category carries, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
 
 ## Brands and categories follow from rules, not from labels
 
@@ -582,10 +582,11 @@ A category with neither an own nor an inherited icon shows an empty slot as wide
 **See:** rules.md#brands-and-categories-follow-from-rules-not-from-labels — 8232f188-5501-4252-8d44-17b2f41076bb — as of 2026-12-13
 **See:** rules.md#the-rule-with-the-most-conditions-wins-then-the-oldest — daa68fab-5937-462f-9c6f-8ac0b1e2b064 — as of 2026-12-13
 **See:** rules.md#a-transactions-counterparty-row-links-to-its-brand-suggestion — 3d44cc37-52cc-45e6-b586-870ab377914e — as of 2026-12-13
+**See:** rules.md#a-splits-category-follows-the-transactions-rules-unless-set-by-hand-and-a-category-set-by-hand-moves-with-the-rest — 216bad68-8e95-4d17-9863-2bc9e949521c — as of 2026-12-13
 
 The user sets a cash transaction's category by hand in its panel, and it gives the transaction's category whatever the rules match, also against a rule added later; choosing "By rules" hands the transaction back to the rules.
 Only a category without subcategories can be set, as only such a category has rules, and a transfer side shows none, also one set before it was paired, until it is unpinned.
-`listTransactions` serves the category set by hand, else the rules', as the one `categoryId`, so the Cash flow, the Rules view's counts and the Transactions view read it unchanged.
+`listTransactions` serves the category set by hand, else the rules', as the one `categoryId`, which an unsplit transaction counts in for the Cash flow, the Rules view's counts and the Transactions view; a split transaction's splits count in their own categories instead.
 Brands still follow from rules alone.
 
 **Reason:** some transactions, such as money sent to a friend who paid for a dinner, a coffee or a holiday, carry no text a rule could tell apart, while rules keep labelling the rest of the history at once.
@@ -620,3 +621,29 @@ Both look removable but carry the speed: without `offset 0` the planner pulls th
 **Rejected alternative:** a plain `cross join lateral` without `offset 0`, which the planner turned back into the slow order (1.8 s), and the brand step joined inside the category rules' subquery, which the planner looped over per transaction and rule (4.4 s).
 
 **Consequence:** the transaction list's time grows with rules times transactions, but each pattern compiles once however many rules there are.
+
+## A split's category follows the transaction's rules unless set by hand, and a category set by hand moves with the rest
+
+**Id:** 216bad68-8e95-4d17-9863-2bc9e949521c
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue
+**Verification:** corroborated — on 2026-12-13 on the local copy of production: splitting EDEKA's −51,02 € off −10,00 € into Sky left −41,02 € in Lebensmittel by rules and moved 10,00 € between their Cash flow rows
+**See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-13
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-13
+
+A split without a category set by hand takes the category the transaction's rules give; one set by hand on it wins, as on an unsplit transaction.
+Splitting a transaction whose category is set by hand moves that category to its first split, and undoing the split moves the first split's back.
+The frontend's `booked` in `figures.ts` turns each listed cash transaction into one entry, or one per split, with the category it counts in, and the Cash flow view and the Rules view's category counts read only these entries, counting a transaction once per category.
+
+**Reason:** rules stay the main way to categorise and setting by hand stays for the exceptions, so splitting a present off a receipt takes one choice.
+
+**Reason:** neither splitting nor undoing changes a category the user chose, since the first split is the transaction's rest.
+
+**Rejected alternative:** an untouched split under No category, which needs a choice on every split; a category required on every split before saving.
+
+**Rejected alternative:** splitting dropping the transaction's category set by hand, so the first split and later the undone transaction fall back to the rules.
+
+**Consequence:** a rule added or changed for a counterparty changes every untouched split of its transactions.

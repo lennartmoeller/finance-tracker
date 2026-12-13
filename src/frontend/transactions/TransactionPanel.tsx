@@ -15,6 +15,7 @@ export function TransactionPanel({
   title,
   amount,
   transfer,
+  splits,
   sides,
   onClose,
 }: {
@@ -22,6 +23,7 @@ export function TransactionPanel({
   title: string | null;
   amount: string | null;
   transfer: ReactNode;
+  splits: ReactNode;
   sides: [transaction: PanelSide] | [from: PanelSide, to: PanelSide];
   onClose: () => void;
 }) {
@@ -41,6 +43,7 @@ export function TransactionPanel({
       onClose={onClose}
     >
       {transfer}
+      {splits}
       {sides.map(({ account, date, fields }, index) => (
         <section key={index}>
           {paired && <h3 className="panel-side">{index ? "To" : "From"}</h3>}

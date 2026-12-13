@@ -236,26 +236,40 @@ export const listedCash = (transactions: Transaction[], start: string | null) =>
       fromStart(start, cash.date),
   );
 
+// One entry per listed cash transaction, or per split of a split one, with the category it counts in.
+export const booked = (transactions: Transaction[], start: string | null) =>
+  listedCash(transactions, start).flatMap(
+    ({ id, cash, categoryId, annotation }) =>
+      cash
+        ? (annotation?.splits.length
+            ? annotation.splits
+            : [{ amount: cash.amount, categoryId: null }]
+          ).map((split) => ({
+            id,
+            date: cash.date,
+            amount: split.amount,
+            categoryId: split.categoryId ?? categoryId,
+          }))
+        : [],
+  );
+
+const transactionCount = (entries: { id: number }[]) =>
+  new Set(entries.map(({ id }) => id)).size;
+
 const rowEntries = (
   transactions: Transaction[],
   categories: Category[],
   start: string | null,
 ) => {
   const byCategory = byId(categories);
-  return listedCash(transactions, start).flatMap(({ cash, categoryId }) =>
-    cash
-      ? [
-          {
-            ...cash,
-            month: cash.date.slice(0, 7),
-            rows:
-              categoryId === null
-                ? [null]
-                : categoryLineage(byCategory, categoryId).map(({ id }) => id),
-          },
-        ]
-      : [],
-  );
+  return booked(transactions, start).map(({ categoryId, date, ...entry }) => ({
+    ...entry,
+    month: date.slice(0, 7),
+    rows:
+      categoryId === null
+        ? [null]
+        : categoryLineage(byCategory, categoryId).map(({ id }) => id),
+  }));
 };
 
 export function categoryMonthSums(
@@ -263,11 +277,11 @@ export function categoryMonthSums(
   categories: Category[],
   start: string | null,
 ) {
-  const booked = rowEntries(transactions, categories, start).flatMap(
-    ({ rows, ...cash }) => rows.map((row) => ({ row, ...cash })),
+  const entries = rowEntries(transactions, categories, start).flatMap(
+    ({ rows, ...entry }) => rows.map((row) => ({ row, ...entry })),
   );
   const cells = new Map(
-    [...Map.groupBy(booked, ({ row }) => row)].map(([row, ofRow]) => [
+    [...Map.groupBy(entries, ({ row }) => row)].map(([row, ofRow]) => [
       row,
       new Map(
         [...Map.groupBy(ofRow, ({ month }) => month)].map(
@@ -275,14 +289,14 @@ export function categoryMonthSums(
             month,
             {
               sum: decimalSum(ofMonth.map(({ amount }) => amount)),
-              count: ofMonth.length,
+              count: transactionCount(ofMonth),
             },
           ],
         ),
       ),
     ]),
   );
-  const months = [...new Set(booked.map(({ month }) => month))]
+  const months = [...new Set(entries.map(({ month }) => month))]
     .toSorted()
     .toReversed();
   return { months, cells };
@@ -294,11 +308,13 @@ export function selectionSum(
   start: string | null,
   selected: (row: number | null, month: string) => boolean,
 ) {
-  const amounts = rowEntries(transactions, categories, start).flatMap(
-    ({ rows, month, amount }) =>
-      rows.some((row) => selected(row, month)) ? [amount] : [],
+  const chosen = rowEntries(transactions, categories, start).filter(
+    ({ rows, month }) => rows.some((row) => selected(row, month)),
   );
-  return { sum: decimalSum(amounts), count: amounts.length };
+  return {
+    sum: decimalSum(chosen.map(({ amount }) => amount)),
+    count: transactionCount(chosen),
+  };
 }
 
 export const since = <Day extends { date: string }>(

@@ -158,6 +158,18 @@ create table annotations (
   constraint annotations_note_filled check (note <> '')
 );
 
+-- A transaction's splits divide its amount by category; the first, by id, holds the rest.
+create table splits (
+  id integer primary key generated always as identity,
+  transaction_id integer not null references transactions on delete cascade,
+  amount numeric not null,
+  category_id integer references categories on delete set null,
+  note text,
+  constraint splits_amount_in_cents check (scale(amount) = 2),
+  constraint splits_amount_not_zero check (amount <> 0),
+  constraint splits_note_filled check (note <> '')
+);
+
 create function require_account_type() returns trigger language plpgsql as $$
 begin
   if not exists (
@@ -179,6 +191,9 @@ create trigger depot_transactions_account_type before insert or update of transa
 
 create trigger annotations_category_of_cash before insert or update on annotations
   for each row when (new.category_id is not null) execute function require_account_type('cash');
+
+create trigger splits_of_cash before insert or update of transaction_id on splits
+  for each row execute function require_account_type('cash');
 
 create function reject_change() returns trigger language plpgsql as $$
 begin
@@ -208,10 +223,14 @@ create trigger rules_on_leaf_category before insert or update of category_id on 
 create trigger annotations_on_leaf_category before insert or update of category_id on annotations
   for each row execute function require_leaf_category();
 
+create trigger splits_on_leaf_category before insert or update of category_id on splits
+  for each row execute function require_leaf_category();
+
 create function require_category_tree() returns trigger language plpgsql as $$
 begin
   if exists (select from rules where category_id = new.parent_id)
-    or exists (select from annotations where category_id = new.parent_id) then
+    or exists (select from annotations where category_id = new.parent_id)
+    or exists (select from splits where category_id = new.parent_id) then
     raise exception 'A category with rules or transactions set by hand has no subcategories.' using errcode = 'check_violation';
   end if;
   if exists (
@@ -261,5 +280,34 @@ $$;
 create constraint trigger transfer_corrections_pair after insert or update on transfer_corrections
   deferrable initially deferred
   for each row execute function require_transfer_pair();
+
+-- Runs on splits, on the amount they divide and on the transaction's own category, so no change leaves a transaction half split.
+create function require_whole_split() returns trigger language plpgsql as $$
+begin
+  if exists (
+    select from splits
+    join cash_transactions cash on cash.transaction_id = splits.transaction_id
+    left join annotations annotation on annotation.transaction_id = splits.transaction_id
+    where splits.transaction_id = coalesce(new.transaction_id, old.transaction_id)
+    group by cash.amount, annotation.category_id
+    having count(*) < 2 or sum(splits.amount) <> cash.amount or annotation.category_id is not null
+  ) then
+    raise exception 'A split transaction has at least two splits, adding up to its amount, and no category of its own.' using errcode = 'check_violation';
+  end if;
+  return null;
+end
+$$;
+
+create constraint trigger splits_whole after insert or update or delete on splits
+  deferrable initially deferred
+  for each row execute function require_whole_split();
+
+create constraint trigger cash_transactions_whole_split after insert or update of amount on cash_transactions
+  deferrable initially deferred
+  for each row execute function require_whole_split();
+
+create constraint trigger annotations_whole_split after insert or update of category_id on annotations
+  deferrable initially deferred
+  for each row when (new.category_id is not null) execute function require_whole_split();
 
 commit;

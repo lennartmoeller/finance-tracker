@@ -19,6 +19,8 @@ erDiagram
   transfer_corrections |o--o| transactions : "pinned to"
   transactions ||--o| annotations : "annotated by"
   categories |o--o{ annotations : "set by hand in"
+  transactions ||--o{ splits : "split into"
+  categories |o--o{ splits : "set by hand in"
 
   accounts {
     integer id PK
@@ -53,6 +55,13 @@ erDiagram
   annotations {
     integer transaction_id PK, FK
     integer category_id FK "optional: the category set by hand, which wins over the rules"
+    text note "optional: the user's own text"
+  }
+  splits {
+    integer id PK "order: the first holds the rest of the amount"
+    integer transaction_id FK
+    numeric amount "two or more splits add up to the transaction's amount"
+    integer category_id FK "optional: the category set by hand, else the transaction's by the rules"
     text note "optional: the user's own text"
   }
   depot_transactions {

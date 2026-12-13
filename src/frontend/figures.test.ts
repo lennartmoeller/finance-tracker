@@ -205,12 +205,21 @@ const abos = [
   { id: 3, parentId: 1, name: "Sky", icon: null, rules: [] },
 ];
 
+let lastId = 0;
+
 const paid = (
   date: string,
   amount: string,
   categoryId: number | null,
   transferPartnerId: number | null = null,
-) => ({ cash: { date, amount }, categoryId, transferPartnerId }) as Transaction;
+) =>
+  ({
+    id: ++lastId,
+    cash: { date, amount },
+    categoryId,
+    transferPartnerId,
+    annotation: null,
+  }) as Transaction;
 
 test("a category's month sum and count add its own transactions and its subcategories', outside transfers and from the start date on", () => {
   const { months, cells } = categoryMonthSums(
@@ -245,6 +254,37 @@ test("a category's month sum and count add its own transactions and its subcateg
     3: { "2026-01": { sum: "-37.39", count: 1 } },
     null: { "2026-02": { sum: "3420.00", count: 1 } },
   });
+});
+
+test("a split counts in its own category, or else in its transaction's, and its transaction once per category", () => {
+  const split = (amount: string, categoryId: number | null) => ({
+    amount,
+    categoryId,
+    note: null,
+  });
+  const { cells } = categoryMonthSums(
+    [
+      {
+        ...paid("2026-01-10", "-130.00", 2),
+        annotation: {
+          categoryId: null,
+          note: null,
+          splits: [
+            split("-80.00", null),
+            split("-30.00", 3),
+            split("-20.00", 3),
+          ],
+        },
+      },
+    ],
+    abos,
+    null,
+  );
+  expect([1, 2, 3].map((id) => cells.get(id)?.get("2026-01"))).toEqual([
+    { sum: "-130.00", count: 1 },
+    { sum: "-80.00", count: 1 },
+    { sum: "-50.00", count: 1 },
+  ]);
 });
 
 test("a selection counts each transaction once, also when a folder and its subcategory are both selected", () => {

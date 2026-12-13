@@ -35,38 +35,6 @@
   gap: 4px;
 }
 
-.cash-flow .toggle {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.cash-flow .toggle svg {
-  width: 14px;
-  height: 14px;
-}
-
-.cash-flow .toggle[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-.cash-flow .guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--border-strong);
-}
-
 .cash-flow td.month,
 .cash-flow td.month a {
   cursor: cell;

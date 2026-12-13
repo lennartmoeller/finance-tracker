@@ -10,9 +10,9 @@ flowchart LR
   subgraph frontend["Frontend"]
     accountsView["Accounts<br/>each account and all together:<br/>a cash account's balance from its start balance and amounts,<br/>a depot's invested money, market value, gain and distributions,<br/>the total of the balances and market values,<br/>split into cash and depots, and the depots into invested money and gain,<br/>and every day's balance, market value and invested money, or total"]
     securities["Securities<br/>each security held or sold, and all together:<br/>invested money, market value, gain and distributions,<br/>each held security's share of the market value,<br/>and every day's market value and invested money"]
-    list["Transactions<br/>the normalized transactions<br/>of one account or all of a type,<br/>a transfer in one row when both its sides are listed"]
-    rules["Rules<br/>each brand's, category's and rule's<br/>number of cash transactions"]
-    cashFlow["Cash flow<br/>per month, the sum and number of cash transactions outside transfers<br/>of each category, a folder's including its subcategories',<br/>and of those without a category,<br/>and of any selection of these cells, each transaction counted once"]
+    list["Transactions<br/>the normalized transactions<br/>of one account or all of a type,<br/>a transfer in one row when both its sides are listed,<br/>a split transaction's splits in rows below it"]
+    rules["Rules<br/>each brand's, category's and rule's<br/>number of cash transactions,<br/>a split one in each category of its splits"]
+    cashFlow["Cash flow<br/>per month, the sum and number of cash transactions outside transfers<br/>of each category, each split in its own,<br/>a folder's including its subcategories',<br/>and of those without a category,<br/>and of any selection of these cells, each transaction counted once"]
   end
   accounts --> accountsView
   accounts --> list

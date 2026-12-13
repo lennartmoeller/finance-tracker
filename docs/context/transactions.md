@@ -1,6 +1,6 @@
 # Transactions
 
-How depot amounts count, how normalized transactions are stored and checked, how transfers between accounts pair on a proof, how the user corrects them by hand, which unpaired ones are marked, and where the user's category and note on a transaction live.
+How depot amounts count, how normalized transactions are stored and checked, how transfers between accounts pair on a proof, how the user corrects them by hand, which unpaired ones are marked, where the user's category and note on a transaction live, and how splits divide a transaction's amount by category.
 
 ## Depot amounts as invested money
 
@@ -203,9 +203,10 @@ An unpaired transaction not marked as no transfer is marked "probably a transfer
 **See:** transactions.md#the-user-corrects-a-transfer-by-pinning-or-marking-a-transaction — 4da57192-6d83-425b-870c-7d7a6bade529 — as of 2026-12-13
 **See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-13
 **See:** rules.md#deleting-refuses-what-would-drop-rules-unseen — 97af1712-ba74-49f5-86ad-37d25a0ad186 — as of 2026-12-13
+**See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-13
 
 `annotations` holds a row for each transaction the user wrote on, keyed by the transaction and deleted with it, with an optional category set by hand and an optional note; checks refuse a row with neither and an empty note, and triggers refuse a category on a depot transaction or on a category with subcategories, and a subcategory under a category set on a transaction.
-`transaction.annotate` writes both fields of one transaction in one `merge`, deleting the row once both are empty.
+`transaction.annotate` writes both fields of one transaction in one `merge`, deleting the row once both are empty, and replaces the transaction's splits in the same statement.
 Deleting a category deletes the rows that held only it and clears it from the rows with a note, so those transactions fall back to the rules and keep their notes.
 
 **Reason:** the bank's data in `cash_transactions` and `depot_transactions` stays as extraction wrote it, as the transfer corrections do, and both entries belong to one transaction and are written from one panel.
@@ -221,3 +222,30 @@ Deleting a category deletes the rows that held only it and clears it from the ro
 **Rejected alternative:** refusing to delete a category until each transaction set to it by hand is set elsewhere.
 
 **Consequence:** splitting a category set on transactions into subcategories first takes those transactions to another category.
+
+## A transaction's splits divide its amount by category, in a table of their own
+
+**Id:** 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue and its mock rounds, with the agent's table and check design confirmed with the plan
+**Verification:** corroborated — on 2026-12-13 in a scratch database and on the local copy of production: splits not adding up, a single split, a category of the split transaction's own and a changed amount under splits were refused
+**See:** transactions.md#the-users-category-and-note-on-a-transaction-live-in-a-table-of-their-own — 2108c960-9669-4f63-957a-973f71736ab7 — as of 2026-12-13
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
+
+The user splits a cash transaction into two or more splits in `splits`, each with an amount, an optional category set by hand and an optional note, while the transaction keeps its own note in `annotations` and carries no category of its own.
+The splits add up to the transaction's amount, the first by id holding the rest, and either sign is allowed; one deferred check, run after a change of `splits`, of `cash_transactions.amount` and of `annotations.category_id`, refuses a transaction with a single split, splits that do not add up, or a category of its own beside them.
+`transaction.annotate` writes the annotation and replaces the splits in one statement; deleting a category clears it from splits through the foreign key, and a transfer side shows no splits, as it shows no category.
+
+**Reason:** one booking such as a supermarket receipt can pay for groceries and a present, and every euro of it should count in exactly one category or in none, so the Cash flow view's rows still cover all money in and out.
+
+**Reason:** a salary payment of +2.900,00 € can hold +3.000,00 € of salary and −100,00 € of meals the employer deducted, so a split may carry the other sign.
+
+**Rejected alternative:** one `annotations` table holding the transaction's own row and its splits, told apart by an empty amount, which needs a partial unique index, a check per kind of row and an amount whose emptiness means the transaction itself.
+
+**Rejected alternative:** splits of the transaction's sign only, refused otherwise by the database, which cannot show the salary example or a deposit refund inside a payment.
+
+**Rejected alternative:** a `transaction.split` endpoint of its own, which moves the category between `annotations` and `splits` in a second call the deferred check would refuse in between.
+
+**Consequence:** a typo such as 50 for −50 is saved as +50,00 € and moves the first split by 100,00 €.
