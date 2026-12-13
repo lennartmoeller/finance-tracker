@@ -1,6 +1,6 @@
 # Transactions
 
-How depot amounts count, how normalized transactions are stored and checked, how transfers between accounts pair on a proof, how the user corrects them by hand, and which unpaired ones are marked.
+How depot amounts count, how normalized transactions are stored and checked, how transfers between accounts pair on a proof, how the user corrects them by hand, which unpaired ones are marked, and where the user's category and note on a transaction live.
 
 ## Depot amounts as invested money
 
@@ -191,3 +191,33 @@ An unpaired transaction not marked as no transfer is marked "probably a transfer
 **Rejected alternative:** marking doubtful automatic pairs for review, which the proofs make unnecessary.
 
 **Consequence:** marking a false alarm as no transfer also clears the mark of a partner that had no other candidate.
+
+## The user's category and note on a transaction live in a table of their own
+
+**Id:** 2108c960-9669-4f63-957a-973f71736ab7
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** the agent's design in a planning dialogue of 2026-12-13, confirmed by the maintainer with the plan; the handling of a deleted category decided by the maintainer the same day
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
+**See:** transactions.md#the-user-corrects-a-transfer-by-pinning-or-marking-a-transaction — 4da57192-6d83-425b-870c-7d7a6bade529 — as of 2026-12-13
+**See:** rules.md#categories-form-a-tree-and-only-leaves-have-rules — 3c7999d4-e68e-4b3e-b8e0-41e8f5e938ec — as of 2026-12-13
+**See:** rules.md#deleting-refuses-what-would-drop-rules-unseen — 97af1712-ba74-49f5-86ad-37d25a0ad186 — as of 2026-12-13
+
+`annotations` holds a row for each transaction the user wrote on, keyed by the transaction and deleted with it, with an optional category set by hand and an optional note; checks refuse a row with neither and an empty note, and triggers refuse a category on a depot transaction or on a category with subcategories, and a subcategory under a category set on a transaction.
+`transaction.annotate` writes both fields of one transaction in one `merge`, deleting the row once both are empty.
+Deleting a category deletes the rows that held only it and clears it from the rows with a note, so those transactions fall back to the rules and keep their notes.
+
+**Reason:** the bank's data in `cash_transactions` and `depot_transactions` stays as extraction wrote it, as the transfer corrections do, and both entries belong to one transaction and are written from one panel.
+
+**Reason:** a transaction counts in exactly one category without subcategories, so every folder's total stays the sum of its children.
+
+**Reason:** a category's transactions set by hand belong to it as its own rules do, which deleting it already takes along.
+
+**Rejected alternative:** columns on `cash_transactions`, which mix the user's entries into extracted rows and leave depot transactions without a note.
+
+**Rejected alternative:** a table per entry, which doubles the table, the procedure and the join for two optional fields; the entries merged into `transfer_corrections`, whose rows mean a pin or a mark and are checked as such.
+
+**Rejected alternative:** refusing to delete a category until each transaction set to it by hand is set elsewhere.
+
+**Consequence:** splitting a category set on transactions into subcategories first takes those transactions to another category.

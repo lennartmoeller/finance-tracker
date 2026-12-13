@@ -150,6 +150,14 @@ create table transfer_corrections (
   constraint transfer_corrections_partner_other check (partner_id <> transaction_id)
 );
 
+create table annotations (
+  transaction_id integer primary key references transactions on delete cascade,
+  category_id integer references categories,
+  note text,
+  constraint annotations_filled check (num_nonnulls(category_id, note) > 0),
+  constraint annotations_note_filled check (note <> '')
+);
+
 create function require_account_type() returns trigger language plpgsql as $$
 begin
   if not exists (
@@ -169,6 +177,9 @@ create trigger cash_transactions_account_type before insert or update of transac
 create trigger depot_transactions_account_type before insert or update of transaction_id on depot_transactions
   for each row execute function require_account_type('depot');
 
+create trigger annotations_category_of_cash before insert or update on annotations
+  for each row when (new.category_id is not null) execute function require_account_type('cash');
+
 create function reject_change() returns trigger language plpgsql as $$
 begin
   raise exception '%', tg_argv[0] using errcode = 'check_violation';
@@ -185,7 +196,7 @@ create trigger accounts_bank_and_type_unchanged before update of bank, type on a
 create function require_leaf_category() returns trigger language plpgsql as $$
 begin
   if exists (select from categories where parent_id = new.category_id) then
-    raise exception 'Only a category without subcategories has rules.' using errcode = 'check_violation';
+    raise exception 'Only a category without subcategories takes transactions.' using errcode = 'check_violation';
   end if;
   return new;
 end
@@ -194,10 +205,14 @@ $$;
 create trigger rules_on_leaf_category before insert or update of category_id on rules
   for each row execute function require_leaf_category();
 
+create trigger annotations_on_leaf_category before insert or update of category_id on annotations
+  for each row execute function require_leaf_category();
+
 create function require_category_tree() returns trigger language plpgsql as $$
 begin
-  if exists (select from rules where category_id = new.parent_id) then
-    raise exception 'A category with rules has no subcategories.' using errcode = 'check_violation';
+  if exists (select from rules where category_id = new.parent_id)
+    or exists (select from annotations where category_id = new.parent_id) then
+    raise exception 'A category with rules or transactions set by hand has no subcategories.' using errcode = 'check_violation';
   end if;
   if exists (
     with recursive ancestors (id) as (

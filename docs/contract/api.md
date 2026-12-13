@@ -9,7 +9,8 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `account.update` | Browser extension, frontend | Changes an account's name, start balance and closed mark |
 | `account.remove` | Browser extension, frontend | Removes an account with its transactions |
 | `sync` | Browser extension, frontend | Ingests an account's raw transactions from a sync or an upload, as [Ingestion](./ingestion.md) shows |
-| `transaction.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every normalized transaction, newest first, with its security's name and light and dark logo path, the transaction on another account it forms a transfer with and that transfer's proof or pin, its "not a transfer" mark, its probable transfer partner or named bank, and otherwise the brand and category its [rules](./rules.md) assign |
+| `transaction.list` | Frontend | Starts fetching the missing logos without waiting, as [Logos](./logos.md) shows, and lists every normalized transaction, newest first, with its security's name and light and dark logo path, the transaction on another account it forms a transfer with and that transfer's proof or pin, its "not a transfer" mark, its probable transfer partner or named bank, its annotation, and otherwise the brand its [rules](./rules.md) assign and the category set by hand or else by the rules |
+| `transaction.annotate` | Frontend | Sets or clears a transaction's annotation: a category set by hand on a cash transaction, and a note on any |
 | `transfer.pin` | Frontend | Pins two transactions of opposite equal amounts on two accounts together as a transfer |
 | `transfer.exclude` | Frontend | Marks transactions as no transfer |
 | `transfer.release` | Frontend | Removes the pins and marks of transactions, handing them back to the automatic pairing |
@@ -20,7 +21,7 @@ The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src
 | `category.list` | Frontend | Lists every category with its parent, icon and rules |
 | `category.create` | Frontend | Creates a category from its name, parent and icon, with its rules |
 | `category.update` | Frontend | Changes a category's name, parent, icon and rules |
-| `category.remove` | Frontend | Removes a category with its rules |
+| `category.remove` | Frontend | Removes a category with its rules, and clears it from the transactions it was set on by hand |
 | `dismissedBrandSuggestion.list` | Frontend | Lists the counterparty patterns of the dismissed brand suggestions |
 | `dismissedBrandSuggestion.create` | Frontend | Dismisses a brand suggestion by its counterparty pattern, once per pattern with case ignored |
 | `dismissedBrandSuggestion.remove` | Frontend | Takes back the dismissal of a counterparty pattern, with case ignored |

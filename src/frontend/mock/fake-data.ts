@@ -13,6 +13,8 @@ import type { Data } from "../App.tsx";
 import { transfers } from "@finance-tracker/shared/transfers";
 import { ruleMatcher } from "../rule-matcher.ts";
 import { banks } from "../banks.ts";
+import { byId } from "../by-id.ts";
+import { categoryPath } from "../category-tree.ts";
 
 type Security = { isin: string; name: string; logo: LogoUrls | null };
 
@@ -261,7 +263,9 @@ export function matchTransactions(data: Data): Data {
       if (!transaction.cash || pair)
         return { ...transaction, ...transfer, brandId: null, categoryId: null };
       const brandId = match(brandRules, transaction.cash, null);
-      const categoryId = match(categoryRules, transaction.cash, brandId);
+      const categoryId =
+        transaction.annotation?.categoryId ??
+        match(categoryRules, transaction.cash, brandId);
       return { ...transaction, ...transfer, brandId, categoryId };
     }),
   };
@@ -444,6 +448,7 @@ export function fakeData(): Data {
     probableTransfer: null,
     brandId: null,
     categoryId: null,
+    annotation: null,
   };
   const cash = (
     accountId: number,
@@ -468,6 +473,18 @@ export function fakeData(): Data {
       ...unlabelled,
     });
   const everydayIban = fakeNumber("ING", "cash", everyday - 1);
+  // Sets the user's category and note on the transaction pushed last.
+  const annotate = (path: string | null, note: string | null) => {
+    const last = transactions.at(-1);
+    if (last)
+      last.annotation = {
+        categoryId:
+          categories.find(
+            (category) => categoryPath(byId(categories), category) === path,
+          )?.id ?? null,
+        note,
+      };
+  };
   const depot = (
     accountId: number,
     date: Date,
@@ -690,6 +707,7 @@ export function fakeData(): Data {
     [securities.emergingMarkets, 300, 200],
   ] as const) {
     buy(etfs, daysAgo(ago), bought, amount, "Buy trade");
+    if (bought === securities.microsoft) annotate(null, "First single stock");
     cash(
       spending,
       daysAgo(ago),
@@ -748,7 +766,21 @@ export function fakeData(): Data {
   cash(reserve, daysAgo(11), 12.5, "Erika Musterfrau", "Brötchen");
   cash(everyday, daysAgo(9), -12.5, "VISA STADTBAECKEREI 12", card(daysAgo(9)));
   cash(everyday, daysAgo(6), 25, "Erika Musterfrau", "Konzertkarte");
+  annotate(null, "Erika paid me back for the concert ticket");
   cash(everyday, daysAgo(52), -23.5, "Jonas Beispiel", "Pizza");
+  annotate("Food › Eating out", "Pizza night at Jonas', my half");
+  cash(everyday, daysAgo(19), -42, "Anna Beispiel", "Danke fürs Auslegen");
+  annotate("Food › Eating out", null);
+  cash(everyday, daysAgo(75), -120, "Anna Beispiel", "Ferienwohnung");
+  annotate(null, "Holiday flat on Usedom, my share");
+  cash(
+    everyday,
+    daysAgo(33),
+    -59.99,
+    "AMAZON PAYMENTS EUROPE S.C.A.",
+    "302-4589127-1180344 Amazon.de",
+  );
+  annotate("Personal care", "Electric toothbrush");
   for (const [ago, amount] of [
     [13, -31.8],
     [48, -12.45],
@@ -771,6 +803,7 @@ export function fakeData(): Data {
   );
   for (const ago of [40, 38, 37]) {
     cash(everyday, daysAgo(ago), -1000, "Alex Example", "Depot aufstocken");
+    if (ago === 40) annotate(null, "Year-end bonus into the depot");
     cash(
       spending,
       daysAgo(ago - 1),

@@ -1,6 +1,6 @@
 # Rules
 
-Why brands and categories follow from rules matched in PostgreSQL, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, which icon a category carries, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
+Why brands and categories follow from rules matched in PostgreSQL, why each rule is tried on every transaction in turn, why a category set by hand wins over them, why the frontend reads the same patterns through a translation, how patterns are written, which rule wins, how categories nest, which icon a category carries, how rules are saved and deleted, what a brand's, category's or rule's transactions link lists, why rules count no transfer, how brand suggestions are formed, become rules and are dismissed, and how a transaction without a brand links to its brand suggestion.
 
 ## Brands and categories follow from rules, not from labels
 
@@ -9,6 +9,7 @@ Why brands and categories follow from rules matched in PostgreSQL, why the front
 **Status:** active
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-11-13, in the planning Q&A and the mockup rounds of the Rules view
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
 
 A cash transaction's brand and category follow from rules: each rule holds a counterparty pattern, a description pattern or both, and a category's rule may also require a brand, such as "brand Amazon and description `prime video`".
 A brand carries no category; a category's rule names the brand instead.
@@ -74,6 +75,7 @@ Among the matching rules, the one with the most conditions, counting a required 
 **Source:** issue #54; maintainer decisions of 2026-11-14 and 2026-11-15 in the experiment and planning behind it
 **Revisit when:** the database's locale or PostgreSQL's regular-expression engine changes, or a stored pattern uses syntax the translation refuses
 **See:** rules.md#matching-stays-in-postgresql — 2e7be9c1-435b-4aef-97ca-6ae4c93a6b6c — as of 2026-11-15
+**See:** rules.md#each-rule-is-tried-on-every-transaction-in-turn-since-postgresql-keeps-only-32-compiled-patterns — 1f57e525-02c3-458d-9e10-e192e8fcb124 — as of 2026-12-13
 
 `transaction.list` keeps matching every cash transaction against the rules in PostgreSQL with `~*`, which validates every stored pattern, while the frontend reads the same dialect through `src/frontend/pattern.ts`, a one-way translation into JavaScript's `RegExp`, for the Transactions view's filters, the Rules editor's live match count and the mock mode.
 What the user types is what is stored, and every pattern, in a rule or a filter, is written in PostgreSQL's dialect.
@@ -569,3 +571,52 @@ A category with neither an own nor an inherited icon shows an empty slot as wide
 **Consequence:** outside the category panel, an inherited icon cannot be told from a chosen one.
 
 **Consequence:** the search knows only English icon names, so `food` or `Lebensmittel` finds nothing; Lucide's search tags would need a second package.
+
+## A category set by hand wins over the rules
+
+**Id:** 805915ea-05d8-4615-b528-c0e64772accf
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue and its mock rounds, with the precedence stated in an earlier planning dialogue of 2026-11-15
+**See:** rules.md#brands-and-categories-follow-from-rules-not-from-labels — 8232f188-5501-4252-8d44-17b2f41076bb — as of 2026-12-13
+**See:** rules.md#the-rule-with-the-most-conditions-wins-then-the-oldest — daa68fab-5937-462f-9c6f-8ac0b1e2b064 — as of 2026-12-13
+**See:** rules.md#a-transactions-counterparty-row-links-to-its-brand-suggestion — 3d44cc37-52cc-45e6-b586-870ab377914e — as of 2026-12-13
+
+The user sets a cash transaction's category by hand in its panel, and it gives the transaction's category whatever the rules match, also against a rule added later; choosing "By rules" hands the transaction back to the rules.
+Only a category without subcategories can be set, as only such a category has rules, and a transfer side shows none, also one set before it was paired, until it is unpinned.
+`listTransactions` serves the category set by hand, else the rules', as the one `categoryId`, so the Cash flow, the Rules view's counts and the Transactions view read it unchanged.
+Brands still follow from rules alone.
+
+**Reason:** some transactions, such as money sent to a friend who paid for a dinner, a coffee or a holiday, carry no text a rule could tell apart, while rules keep labelling the rest of the history at once.
+
+**Reason:** a category set on one transaction is the user's deliberate choice for it, so no rule overrides it.
+
+**Rejected alternative:** more rules for such transactions, which have no text to tell them apart.
+
+**Consequence:** labels per transaction, rejected on 2026-11-13 in favour of rules alone, now exist for categories beside the rules, and the category, unlike the brand, is set in a transaction's panel.
+
+**Consequence:** while a category is set by hand, the panel does not show which category the rules would give.
+
+## Each rule is tried on every transaction in turn, since PostgreSQL keeps only 32 compiled patterns
+
+**Id:** 1f57e525-02c3-458d-9e10-e192e8fcb124
+**Type:** workaround
+**Type:** constraint
+**Status:** active
+**Evidence:** inferred
+**Source:** the agent's measurements of 2026-12-13 on the local production copy, after the maintainer found a saved category or note taking seconds to show; recorded at the maintainer's request
+**Verification:** corroborated — on 2026-12-13: 32 counterparty patterns matched against every cash transaction took 148 ms and 33 took 1,567 ms; transaction.list fell from 2.2 s to about 0.25 s with byte-identical output
+**Revisit when:** a PostgreSQL major upgrade changes how many compiled patterns a backend keeps, or the transaction list's query is rewritten
+**See:** rules.md#rules-match-in-postgresql-and-the-frontend-reads-their-dialect-through-a-translation — 45904d9b-c90f-430b-bcfb-7ed7377067b5 — as of 2026-12-13
+
+`matchingRules` in `src/backend/rules.ts` takes the rules as the outer side and tries each one on every cash transaction through `cross join lateral (… offset 0)`, then keeps each transaction's winning rule with `distinct on`; `listTransactions` matches the category rules against `branded`, a materialized step holding each cash transaction with its brand.
+Both look removable but carry the speed: without `offset 0` the planner pulls the lateral subquery up into a plain join and walks the transactions outside, and without `materialized` it takes the brand step for one row and joins it anew for every category rule.
+
+**Reason:** PostgreSQL keeps a backend's compiled regular expressions in a small cache, which these measurements put at 32 patterns; with more rules than that, trying every rule on one transaction at a time recompiled nearly every pattern for every test, 0.7 ms per transaction with 52 brand rules, while one pattern over all transactions compiles once.
+
+**Rejected alternative:** the previous form, a lateral subquery per transaction ordering its matching rules with `limit 1`, which took 2.2 s for about 4,000 cash transactions once the brand rules passed 32.
+
+**Rejected alternative:** a plain `cross join lateral` without `offset 0`, which the planner turned back into the slow order (1.8 s), and the brand step joined inside the category rules' subquery, which the planner looped over per transaction and rule (4.4 s).
+
+**Consequence:** the transaction list's time grows with rules times transactions, but each pattern compiles once however many rules there are.

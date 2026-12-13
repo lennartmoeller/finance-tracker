@@ -48,7 +48,12 @@ export async function updateCategory(
 
 export async function removeCategory(db: Pool, { id }: Pick<Category, "id">) {
   const { rowCount } = await withApiErrors(
-    db.query("delete from categories where id = $1", [id]),
+    db.query(
+      `with emptied as (delete from annotations where category_id = $1 and note is null),
+      cleared as (update annotations set category_id = null where category_id = $1 and note is not null)
+      delete from categories where id = $1`,
+      [id],
+    ),
     { categories_parent_id_fkey: "Delete or move its subcategories first." },
   );
   if (!rowCount) throw categoryNotFound();

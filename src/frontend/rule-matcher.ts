@@ -9,7 +9,7 @@ const finds = (source: string | null) => {
   return (text: string | null) => !regex || (text !== null && regex.test(text));
 };
 
-// Whether a rule's conditions hold for a cash transaction, as the backend's matchingRule reads them, without the precedence between rules.
+// Whether a rule's conditions hold for a cash transaction, as the backend's matchingRules reads them, without the precedence between rules.
 export function ruleMatcher({
   requiredBrandId,
   counterpartyPattern,

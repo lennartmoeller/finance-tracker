@@ -1,6 +1,6 @@
 # Apps
 
-Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its cells are selected as in a spreadsheet and marked, how a selection opens a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow selection included, has an address that the Navigation API follows.
+Why the system is one backend, one frontend and a browser extension, what the frontend shows, how it draws charts, how it loads category icons, how the Transactions view filters, sums and renders its rows, shows a brand or else the counterparty and the user's note, shows a transfer as one row and gives confirmed transfers between cash accounts a tab of their own, how a transaction's panel sets its category and note, how every table sizes its columns, why side panels sit beside the content and narrow it and which clicks close them, why the Rules view gives brand suggestions a tab of their own, what the Cash flow view sums per category and month, how its cells are selected as in a spreadsheet and marked, how a selection opens a panel and how its folders open, close and show their levels, and why every screen, the open brand suggestion and Cash flow selection included, has an address that the Navigation API follows.
 
 ## One backend, one frontend and a browser extension
 
@@ -73,12 +73,13 @@ The frontend draws its charts with Recharts, coloured by the colour tokens in it
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** issue #54; maintainer decisions of 2026-11-14 and 2026-11-15 in the experiment, planning and review behind it
+**Source:** issue #54; maintainer decisions of 2026-11-14 and 2026-11-15 in the experiment, planning and review behind it; and maintainer decisions of 2026-12-13 on the Counterparty and Note columns
 **See:** rules.md#rules-match-in-postgresql-and-the-frontend-reads-their-dialect-through-a-translation — 45904d9b-c90f-430b-bcfb-7ed7377067b5 — as of 2026-11-15
 **See:** apps.md#every-screen-has-an-address-and-every-move-to-another-screen-is-a-link — 80bdd506-5ada-436c-9c9b-ad23c2d7fbe9 — as of 2026-11-15
+**See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
 
 A row of filters under the column titles narrows the Transactions view: each takes a pattern in the rules' dialect, unanchored and case-insensitive, over its column's text, and a row shows when every filled filter finds its text.
-A column's text is what it shows, except that the category matches its full path, counterparty and description their stored text with line breaks, the account its bank's name and its own, such as `ING Girokonto`, and amount and quantity their value in German without grouping or currency, such as `-1234,56`, a quantity without trailing zeros in its fraction.
+A column's text is what it shows, except that the category matches its full path, Counterparty and Note also the bank's counterparty and description behind them, each text tested on its own, the account its bank's name and its own, such as `ING Girokonto`, and amount and quantity their value in German without grouping or currency, such as `-1234,56`, a quantity without trailing zeros in its fraction.
 Clicking a column title sorts by it ascending, descending, then back to newest first.
 The Account filter is the one way to narrow the view to an account, and the Accounts view opens an account's transactions with it set to that account alone, such as `^ING Girokonto$`.
 Filters and sort reset when the tab between cash and depot changes or the user leaves the view.
@@ -225,14 +226,15 @@ The one exception is a Cash flow cell, whose mouse clicks select cells, so its C
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-11-15 in the planning dialogue, after an HTML mockup of three layouts, in four mock-mode rounds and in a look at the real data
+**Source:** maintainer decisions of 2026-11-15 in the planning dialogue, after an HTML mockup of three layouts, in four mock-mode rounds and in a look at the real data; and maintainer decisions of 2026-12-13 on the user's note
 **See:** transactions.md#transfers-between-accounts-are-recognised-by-equal-opposite-amounts-on-every-read — ef87172b-df77-4e67-8df8-5229ab435f42 — as of 2026-11-15
 **See:** apps.md#the-transactions-footer-counts-and-sums-the-matching-rows — 097ea4ad-edf7-4387-90be-b7f7576e96ee — as of 2026-11-15
 **See:** apps.md#confirmed-transfers-between-cash-accounts-have-a-tab-of-their-own — a8ab268f-b1c5-4688-95bb-b03cce1803ad — as of 2026-12-11
+**See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
 
 In the Transactions view, a transfer whose two sides both match the filters shows as one row at the sending side's date, with its amount unsigned in grey; a side whose partner is filtered out or listed in no tab beside it, as a trade's depot side in Depot always is, shows alone with its signed amount.
 Since 2026-12-10 confirmed transfers between cash accounts show only in their own tab Transfers, and a trade's cash side in none.
-Every transfer side's Account cell reads "From → To", such as `Spending → ETFs`, its Brand, Category, Counterparty and Description stay empty, as their filter texts do, and its panel shows the transfer with a From and a To side, each with its own texts.
+Every transfer side's Account cell reads "From → To", such as `Spending → ETFs`, its Category and Counterparty stay empty and its Note shows only the user's note, with the bank's texts left out of the filters, and its panel shows the transfer with a From and a To side, each with its own texts.
 
 **Reason:** the maintainer wants a transfer to read as one thing from the paying to the receiving account, while the footer still sums the matching sides, so a merged row adds 0 and the shown amounts always add up to the footer.
 
@@ -343,16 +345,17 @@ Brand suggestions has a switch "Open" and "Dismissed", kept in the address as `?
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-12-09 to 2026-12-11 in the review after the gaps' first use, on a mockup of the alternatives and in the mock round
+**Source:** maintainer decisions of 2026-12-09 to 2026-12-11 in the review after the gaps' first use, on a mockup of the alternatives and in the mock round; and maintainer decisions of 2026-12-13 on the merged Counterparty column
 **See:** apps.md#a-transfer-shows-as-one-row-when-both-its-sides-are-listed — e90e05d7-b504-4cfc-9973-d19e2b6ddda1 — as of 2026-12-11
 **See:** transactions.md#unpaired-transactions-that-look-like-part-of-a-transfer-are-marked — 07371f0e-6503-4e45-9f6e-b7e645c1a2c8 — as of 2026-12-11
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-11
+**See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
 
 The Transactions view has the tabs Cash, Depot and Transfers.
 Cash lists every cash transaction outside a confirmed transfer, paired by a proof or pinned, and Depot every depot transaction, a trade paired with its cash booking included; neither marks a probable transfer, and neither has a switch.
 Transfers lists each confirmed transfer between two cash accounts as one row with Date, Account and Amount, and each probable transfer with the suggested partner's account or the named bank faint behind a dashed amber arrow, the reason as its tooltip.
 Its switch "All", "Confirmed" and "Unconfirmed", kept in the address as `?show=confirmed` or `?show=unconfirmed`, sits in the head's vertical centre as the Rules view's does.
-The Brand or Category filter `^$` on Cash lists the transactions without that label.
+The Category filter `^$` on Cash lists the transactions without a category, and the Counterparty filter `^$` those with neither a brand nor a counterparty.
 
 **Reason:** the maintainer wants no switch that grows with every use case, and a column filter finds the gaps once Cash holds no transfer, whose Brand and Category are always empty.
 
@@ -378,13 +381,15 @@ The Brand or Category filter `^$` on Cash lists the transactions without that la
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** maintainer decisions of 2026-12-11 in a table-by-table review of the column widths and the mock round after it, with widths measured in Firefox at 1,100 and 1,440 px, and of 2026-12-13 on the Cash flow table's month columns
+**Source:** maintainer decisions of 2026-12-11 in a table-by-table review of the column widths and the mock round after it, with widths measured in Firefox at 1,100 and 1,440 px, and of 2026-12-13 on the Cash flow table's month columns and on Note as Cash's one fill column beside a Counterparty of at most 300 px
 **Verification:** corroborated — — in the mock mode on 2026-12-11 no fit column clipped a value at either width, and an Account filter and the Transfers switch left every width unchanged
 **See:** apps.md#the-transactions-view-renders-only-the-rows-in-view — aed06490-f61d-426d-b8d9-053e22e6c23b — as of 2026-12-11
 **See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-11
+**See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
 
-Every column of a table is as wide as its widest content over all rows its tab lists, its header included, except the columns that fill the rest: Counterparty and Description in Cash, equal and at least 250 px each, Description in Depot, at least 250 px, and Account in Transfers and Accounts, Security in Securities, and the rule chips or a brand suggestion's name in the Rules view, each at least its widest content.
+Every column of a table is as wide as its widest content over all rows its tab lists, its header included, except the columns that fill the rest: Note in Cash and in Depot, at least 250 px each, and Account in Transfers and Accounts, Security in Securities, and the rule chips or a brand suggestion's name in the Rules view, each at least its widest content.
 The Cash flow table's month columns, a series of like columns, all take the width of the widest of them: the view lets the browser fit every column with every row shown, its closed folders' rows included, then gives each header label its column's content width, the widest month's for every month.
+Cash's Counterparty fits its content up to 300 px, a longer bank spelling ending in an ellipsis.
 A table too wide for its view scrolls sideways.
 Accounts and Securities let the browser's automatic table layout size their columns, a fit column marked by the header class `fit`; the Transactions table, which renders only the rows in view, lays out a hidden copy with each column's 50 longest texts and copies the widths; the Rules view's lists are one grid whose rows take its columns as subgrids, with one rule chip per line.
 
@@ -401,6 +406,10 @@ Accounts and Securities let the browser's automatic table layout size their colu
 **Consequence:** at a 1,100 px window Cash and Depot scroll sideways, and Securities too while its longest security name needs more than its share beside the donut.
 
 **Reason:** the maintainer wanted the Cash flow table's month columns of equal width, so its column lines run at even steps.
+
+**Reason:** the maintainer wanted Cash's Note column alone to take the free width, as Depot's does, with Counterparty fitting its content.
+
+**Reason:** on the local production copy, unbranded bank spellings of up to 87 characters made Counterparty 610 px wide and pushed Amount out of a 1,440 px window, while brand names need about 150 px.
 
 ## Category icons load as one lazy chunk of every icon
 
@@ -713,3 +722,57 @@ A 2 px vertical line lies inside the cell that owns it and a 2 px row line widen
 **Consequence:** every hover move renders the table again, with four mark lookups per cell.
 
 **Consequence:** the Cash flow table marks a selection differently from the other tables' selected rows.
+
+## One Counterparty column shows the brand or the bank's counterparty, and a Note column the user's note
+
+**Id:** 4a785d6b-6139-464a-bc0c-be7ed278c532
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 in a planning dialogue and its mock rounds, with the local production copy for the filters' cost
+**See:** apps.md#the-transactions-view-filters-with-one-pattern-per-column — c847f540-ace1-47be-bc6c-e6462c714f55 — as of 2026-12-13
+**See:** apps.md#a-transfer-shows-as-one-row-when-both-its-sides-are-listed — e90e05d7-b504-4cfc-9973-d19e2b6ddda1 — as of 2026-12-13
+**See:** apps.md#confirmed-transfers-between-cash-accounts-have-a-tab-of-their-own — a8ab268f-b1c5-4688-95bb-b03cce1803ad — as of 2026-12-13
+**See:** apps.md#table-columns-fit-their-widest-content-and-one-or-two-fill-the-rest — 15db13a8-bbca-4aa3-8f39-a3cc290d7389 — as of 2026-12-13
+**See:** rules.md#each-brand-category-and-rule-links-to-the-transactions-it-matches — 86e158bc-d6f2-4844-ac9f-5234b8d85379 — as of 2026-12-13
+**See:** transactions.md#the-users-category-and-note-on-a-transaction-live-in-a-table-of-their-own — 2108c960-9669-4f63-957a-973f71736ab7 — as of 2026-12-13
+
+Cash lists Date, Account, Counterparty, Category, Note and Amount, and Depot Date, Account, Security, Type, Note, Quantity and Amount.
+Counterparty shows the brand with its logo where one is set, and the bank's counterparty otherwise; Note shows only the user's note, and the bank's description shows in the panel alone.
+"Description" keeps meaning the bank's text everywhere, the rules' description pattern included.
+The Counterparty filter also searches the bank's counterparty behind a brand, and the Note filter the bank's description outside transfers, each text on its own, so an anchored pattern such as `^Amazon$` still finds a brand; the column shows and sorts by its own text.
+A brand's link and a rule's required brand fill the Counterparty filter, and a rule's description pattern the Note filter; a rule with both a required brand and a counterparty pattern lists by its pattern, which the one filter takes.
+
+**Reason:** the maintainer reads a transaction by its brand where one exists, and the bank's raw texts mostly add noise to the table, Depot's descriptions repeating its Type.
+
+**Reason:** each filter searching the bank's text too keeps every link from the Rules view, the Brand suggestions tab and the Cash flow view listing its rows, and finds a brand by its name as by its bank spelling, as the Account filter finds a bank shown only as a logo.
+
+**Rejected alternative:** the user's text called "Description" with the bank's renamed "Reference" in the schema, the contract, every bank's extraction and the rules, or labelled "Bank description" in the panel alone, which leaves one word for two texts.
+
+**Rejected alternative:** filters over the shown text only, under which a rule's link with a description pattern, or with a counterparty pattern behind a brand, lists the wrong rows or none; over the bank's text only, which misses a brand by its name, cannot find a note, and needs a hidden brand filter for brand links.
+
+**Rejected alternative:** notes in Cash only, leaving Depot's Description column the bank's text; a Note column in Transfers too, whose merged row would show two sides' notes in one cell.
+
+**Consequence:** a rule's link can list more rows than its count where its counterparty pattern also matches a brand's name: on 2026-12-13 only OBI's rule `^OBI$`, counting 3 and listing all 15 OBI transactions.
+
+**Consequence:** `^$` on Counterparty lists the transactions with neither a brand nor a counterparty, and on Note those without a note; Cash no longer has a Brand filter for the transactions without a brand, whose spellings the Brand suggestions tab lists.
+
+**Consequence:** a note on a confirmed transfer between cash accounts shows only in its panel.
+
+## A transaction's panel sets its category and note in place and saves at once
+
+**Id:** e4503570-cbd1-40b7-9d52-ae08ce8c1258
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer approval of 2026-12-13 of the agent's first mock round, apart from its layout
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
+**See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
+
+Right after Date and Account, a cash transaction's panel shows Category as a select and every transaction's panel, a transfer's on each side, Note as a one-line input, before the bank's fields.
+The select's first entry follows the rules, reading "Shopping · by rules" or "None · by rules" while no category is set by hand and "By rules" while one is, followed by every category without subcategories by its path; choosing one saves at once, and the note saves when it loses focus or on Enter, while Escape closes the panel without saving.
+The table marks no category set by hand.
+
+**Reason:** setting one transaction's category or note is a single change, as the transfer section's buttons are, so it needs no form.
+
+**Rejected alternative:** a form with Save and Cancel, as the Rules view's panels have; a mark on categories set by hand in the Category column.

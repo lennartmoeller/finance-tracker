@@ -29,6 +29,8 @@ const messages: Record<string, string> = {
   transfer_corrections_transaction_id_fkey: "The transaction does not exist.",
   transfer_corrections_partner_id_fkey:
     "The partner transaction does not exist.",
+  annotations_transaction_id_fkey: "The transaction does not exist.",
+  annotations_category_id_fkey: "The category does not exist.",
   rules_counterparty_pattern_valid:
     "A counterparty pattern matches every transaction.",
   rules_description_pattern_valid:

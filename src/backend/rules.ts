@@ -36,11 +36,16 @@ export const savedRules = (owner: Owner, rules: string) => `
   )
   select id from owner`;
 
-export const matchingRule = (owner: Owner, brandId: string) => `
-  select rules.${owner} as id from rules
+// Each cash transaction's matching rule of the owner's kind, read from "cash" in the given from clause.
+// PostgreSQL keeps only 32 compiled patterns, so each rule is tried on every transaction in turn rather than every rule on one transaction, and offset 0 keeps the planner from turning the lateral join around.
+export const matchingRules = (owner: Owner, from: string, brandId: string) => `
+  select distinct on (matched.transaction_id) matched.transaction_id, rules.${owner} as id
+  from rules cross join lateral (
+    select cash.transaction_id from ${from}
+    where (rules.required_brand_id is null or rules.required_brand_id = ${brandId})
+      and (rules.counterparty_pattern is null or cash.counterparty ~* rules.counterparty_pattern)
+      and (rules.description_pattern is null or cash.description ~* rules.description_pattern)
+    offset 0
+  ) matched
   where rules.${owner} is not null
-    and (rules.required_brand_id is null or rules.required_brand_id = ${brandId})
-    and (rules.counterparty_pattern is null or cash.counterparty ~* rules.counterparty_pattern)
-    and (rules.description_pattern is null or cash.description ~* rules.description_pattern)
-  order by num_nonnulls(rules.required_brand_id, rules.counterparty_pattern, rules.description_pattern) desc, rules.id
-  limit 1`;
+  order by matched.transaction_id, num_nonnulls(rules.required_brand_id, rules.counterparty_pattern, rules.description_pattern) desc, rules.id`;

@@ -3,14 +3,22 @@ import type { Transaction } from "@finance-tracker/shared/contract";
 import { transfers, type Pairable } from "@finance-tracker/shared/transfers";
 import { listAccounts } from "./accounts.ts";
 import { logoPaths } from "./logos.ts";
-import { matchingRule } from "./rules.ts";
+import { matchingRules } from "./rules.ts";
 
 type Listed = Pairable &
   Omit<Transaction, "transferPartnerId" | "transferProof" | "probableTransfer">;
 
 export async function listTransactions(db: Pool): Promise<Transaction[]> {
   const { rows } = await db.query<Listed>(
-    `select
+    `with
+      brand as (${matchingRules("brand_id", "cash_transactions cash", "null")}),
+      -- Materialized, since the planner takes the brand step for one row and would otherwise join it anew for every category rule.
+      branded as materialized (
+        select cash.*, brand.id as brand_id from cash_transactions cash
+        left join brand on brand.transaction_id = cash.transaction_id
+      ),
+      category as (${matchingRules("category_id", "branded cash", "cash.brand_id")})
+    select
       transactions.id,
       transactions.account_id as "accountId",
       transactions.identity,
@@ -36,15 +44,20 @@ export async function listTransactions(db: Pool): Promise<Transaction[]> {
         'description', depot.description
       ) end as depot,
       brand.id as "brandId",
-      category.id as "categoryId"
+      coalesce(annotation.category_id, category.id) as "categoryId",
+      case when annotation.transaction_id is not null then json_build_object(
+        'categoryId', annotation.category_id,
+        'note', annotation.note
+      ) end as annotation
     from transactions
     left join cash_transactions cash on cash.transaction_id = transactions.id
     left join depot_transactions depot on depot.transaction_id = transactions.id
     left join transfer_corrections correction on correction.transaction_id = transactions.id
+    left join annotations annotation on annotation.transaction_id = transactions.id
     left join securities on securities.isin = depot.isin
     left join logos security_logo on security_logo.isin = depot.isin
-    left join lateral (${matchingRule("brand_id", "null")}) brand on true
-    left join lateral (${matchingRule("category_id", "brand.id")}) category on true
+    left join brand on brand.transaction_id = transactions.id
+    left join category on category.transaction_id = transactions.id
     where cash.transaction_id is not null or depot.transaction_id is not null
     order by coalesce(cash.date, depot.date) desc, transactions.id desc`,
   );
@@ -62,6 +75,7 @@ export async function listTransactions(db: Pool): Promise<Transaction[]> {
       probableTransfer: probable.get(row.id) ?? null,
       brandId: pair ? null : row.brandId,
       categoryId: pair ? null : row.categoryId,
+      annotation: row.annotation,
     };
   });
 }

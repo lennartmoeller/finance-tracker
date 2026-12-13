@@ -11,9 +11,11 @@ sequenceDiagram
   BE-->>FE: A created brand's id, nothing otherwise, or the refusal's message as an API error
   FE->>BE: dismissedBrandSuggestion create or remove, with a brand suggestion's pattern
   BE->>DB: Store the pattern, or delete it with case ignored
+  FE->>BE: transaction.annotate, with a cash transaction's category set by hand or none
+  BE->>DB: Store, change or delete the transaction's annotation
   FE->>BE: transaction.list, brand.list, category.list, dismissedBrandSuggestion.list
   BE->>DB: Match each cash transaction's counterparty and description against the rules
-  Note over DB: Brand: the matching brand rule with the most conditions, then the oldest<br/>Category: the same among the category rules, given that brand
+  Note over DB: Brand: the matching brand rule with the most conditions, then the oldest<br/>Category: the one set by hand, else the same among the category rules, given that brand
   DB-->>BE: Each cash transaction's brand and category
   BE->>BE: Pair the transfers between accounts by the user's pins and the banks' proofs, mark the probable ones, and clear both sides of a transfer of their brand and category
   BE-->>FE: The transactions with their brand and category ids, or their transfer partner's id and proof, the brands and categories with their rules, the dismissed patterns

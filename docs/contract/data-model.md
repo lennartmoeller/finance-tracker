@@ -17,6 +17,8 @@ erDiagram
   transactions |o..o| transactions : "transfers with, by a proof the banks wrote or a pin"
   transactions ||--o| transfer_corrections : "corrected by"
   transfer_corrections |o--o| transactions : "pinned to"
+  transactions ||--o| annotations : "annotated by"
+  categories |o--o{ annotations : "set by hand in"
 
   accounts {
     integer id PK
@@ -47,6 +49,11 @@ erDiagram
   transfer_corrections {
     integer transaction_id PK, FK
     integer partner_id FK "unique, optional: the pinned partner, none for no transfer"
+  }
+  annotations {
+    integer transaction_id PK, FK
+    integer category_id FK "optional: the category set by hand, which wins over the rules"
+    text note "optional: the user's own text"
   }
   depot_transactions {
     integer transaction_id PK, FK

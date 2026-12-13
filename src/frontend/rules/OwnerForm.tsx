@@ -68,13 +68,13 @@ function Matches({
     ({ cash, brandId }) => cash && holds(cash, brandId),
   ).length;
   const brand = brands?.find(({ id }) => id === rule.requiredBrandId);
+  // The Counterparty filter takes one pattern, so a rule with both a required brand and a counterparty pattern lists by its pattern.
+  const counterparty =
+    rule.counterpartyPattern ?? (brand && exactly(brand.name));
   const filters = {
-    ...(brand && { brand: exactly(brand.name) }),
-    ...(rule.counterpartyPattern !== null && {
-      counterparty: rule.counterpartyPattern,
-    }),
+    ...(counterparty && { counterparty }),
     ...(rule.descriptionPattern !== null && {
-      description: rule.descriptionPattern,
+      note: rule.descriptionPattern,
     }),
   };
   return (
