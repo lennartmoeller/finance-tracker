@@ -217,32 +217,33 @@ function BrandSuggestionPanel({
         </section>
       ) : (
         <section className="panel-section add-to-brand">
-          <label className="brand-search named">
-            <Search />
-            <input
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Search brands"
-              value={typed}
-              onChange={(event) => {
-                setTyped(event.target.value);
-              }}
-            />
-          </label>
-          <div className="brand-options">
+          <div className="rows">
+            <label className="row search">
+              <Search />
+              <input
+                className="bare"
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Search brands"
+                value={typed}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                }}
+              />
+            </label>
             {shown.map((brand) => (
               <button
                 key={brand.id}
                 type="button"
-                className="named"
+                className="row"
                 disabled={pending !== undefined}
                 onClick={() => {
                   add(brand);
                 }}
               >
                 <Logo urls={brand.logo} name={brand.name} />
-                <span>{brand.name}</span>
+                <span className="grow">{brand.name}</span>
                 {pending === `brand-${String(brand.id)}` ? (
                   <span className="pending">Adding…</span>
                 ) : (
@@ -256,14 +257,14 @@ function BrandSuggestionPanel({
             {name && !taken && (
               <button
                 type="button"
-                className="named"
+                className="row"
                 disabled={pending !== undefined}
                 onClick={() => {
                   onNewBrand(name);
                 }}
               >
                 <Plus />
-                <span>Create brand “{name}”…</span>
+                <span className="grow">Create brand “{name}”…</span>
               </button>
             )}
           </div>

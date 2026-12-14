@@ -9,6 +9,7 @@ document.addEventListener("mousedown", (event) => {
 });
 
 export function Panel({
+  className,
   label,
   head,
   actions,
@@ -16,6 +17,7 @@ export function Panel({
   onClose,
   children,
 }: {
+  className?: string;
   label: string;
   head: ReactNode;
   actions?: ReactNode;
@@ -48,7 +50,10 @@ export function Panel({
   }, [inAddress, onClose]);
 
   return (
-    <aside className="panel" aria-label={label}>
+    <aside
+      className={className ? `panel ${className}` : "panel"}
+      aria-label={label}
+    >
       <div className="panel-head">
         {head}
         <div className="panel-buttons">
