@@ -606,6 +606,11 @@ tbody tr.selected td {
   overflow-wrap: anywhere;
 }
 
+.panel-subtitle .logo {
+  width: 14px;
+  height: 14px;
+}
+
 .fields {
   margin: 0;
   padding: 8px 0;
@@ -658,6 +663,136 @@ tbody tr.selected td {
 .panel-actions {
   display: flex;
   gap: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* A panel's list of full-width rows with faint lines, fainter than the section lines, so they read as lesser. */
+.rows {
+  display: grid;
+  margin: 0 -20px;
+}
+
+.rows > * {
+  padding: 10px 20px;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--border-faint);
+}
+
+/* A section's rows run to its lines. */
+.panel-section:has(> .rows:last-child) {
+  padding-bottom: 0;
+}
+
+.panel-section:has(> .rows:first-child) {
+  padding-top: 0;
+}
+
+.row > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 1px;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+button.row:hover:enabled {
+  background: var(--hover);
+}
+
+button.row:disabled {
+  cursor: default;
+}
+
+.row.muted {
+  color: var(--muted);
+}
+
+.row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.row .hint,
+.row .pending {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.row .hint {
+  font-size: 12px;
+  visibility: hidden;
+}
+
+button.row:hover:enabled .hint {
+  visibility: visible;
+}
+
+.row .hint svg {
+  width: 14px;
+  height: 14px;
+}
+
+.row.search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+  color: var(--faint);
+}
+
+.row.search input {
+  color: var(--text);
+}
+
+.bare {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+input.bare {
+  flex: 1;
+}
+
+.bare::placeholder {
+  color: var(--faint);
+}
+
+.path {
+  color: var(--muted);
 }
 
 .edit-form {

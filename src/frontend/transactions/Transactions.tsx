@@ -61,11 +61,12 @@ import { PatternInput } from "../PatternInput.tsx";
 import { href, type Route, type Sort, type TransactionTab } from "../route.ts";
 import { ShowSwitch } from "../ShowSwitch.tsx";
 import { Tabs } from "../Tabs.tsx";
-import { CategorySelect, NoteInput, SplitSection } from "./Annotation.tsx";
+import { CategorySection, NoteSection } from "./Annotation.tsx";
 import {
+  BankSection,
+  Facts,
   TransactionPanel,
-  type Field,
-  type PanelSide,
+  type Detail,
 } from "./TransactionPanel.tsx";
 import { probableText, TransferSection } from "./TransferSection.tsx";
 import "./transactions.css";
@@ -102,7 +103,7 @@ export type Row<P extends Part = Part> = Labelled &
     splitIndex: number | null;
   };
 
-type Side = { row: Row; fields: () => Field[] };
+type Side = { row: Row; details: () => Detail[] };
 
 // Without fill a column is as wide as its widest content, up to its maximum in pixels; fill columns share the rest, each at least its minimum in pixels or its widest content.
 type Column<P extends Part> = {
@@ -125,7 +126,9 @@ type Kind<P extends Part> = {
   shown: (transaction: Labelled) => Shown<P> | null;
   lists: (row: Row<P>) => boolean;
   columns: Column<P>[];
-  fields: (row: Row<P>) => Field[];
+  // What the bank wrote, each only where it wrote something.
+  details: (row: Row<P>) => Detail[];
+  facts?: (row: Row<P>) => Detail[];
   splits?: true;
 };
 
@@ -280,6 +283,9 @@ const accountColumn = (
   },
 });
 
+const descriptionOf = ({ description }: Part): Detail[] =>
+  description ? [["Description", description]] : [];
+
 const brandSuggestionLink = ({
   pattern,
   dismissed,
@@ -332,21 +338,18 @@ const cashKind: Kind<CashTransaction> = {
     amountColumn,
   ],
   splits: true,
-  fields: ({ part, brand, transferPartnerId, brandSuggestion }) => [
-    ...(transferPartnerId === null
-      ? ([["Brand", brand?.name]] satisfies Field[])
+  details: ({ part, brandSuggestion }) => [
+    ...(part.counterparty
+      ? ([
+          [
+            "Counterparty",
+            <span className="named">
+              <span>{part.counterparty}</span>
+              {brandSuggestion && brandSuggestionLink(brandSuggestion)}
+            </span>,
+          ],
+        ] satisfies Detail[])
       : []),
-    [
-      "Counterparty",
-      brandSuggestion ? (
-        <span className="named">
-          <span>{part.counterparty}</span>
-          {brandSuggestionLink(brandSuggestion)}
-        </span>
-      ) : (
-        part.counterparty
-      ),
-    ],
     ...(part.counterpartyIban
       ? ([
           [
@@ -355,9 +358,9 @@ const cashKind: Kind<CashTransaction> = {
               {groupAccountNumber(part.counterpartyIban, iban.groups)}
             </span>,
           ],
-        ] satisfies Field[])
+        ] satisfies Detail[])
       : []),
-    ["Description", part.description],
+    ...descriptionOf(part),
   ],
 };
 
@@ -394,12 +397,13 @@ const depotKind: Kind<DepotTransaction> = {
     },
     amountColumn,
   ],
-  fields: ({ part }) => [
-    ["Security", part.securityName],
-    ["ISIN", <span className="isin">{part.isin}</span>],
+  details: ({ part }) => descriptionOf(part),
+  facts: ({ part }) => [
     ["Type", capitalized(part.type)],
-    ["Quantity", quantityOf(part)],
-    ["Description", part.description],
+    ...(part.quantity
+      ? ([["Quantity", quantityOf(part)]] satisfies Detail[])
+      : []),
+    ["ISIN", <span className="isin">{part.isin}</span>],
   ],
 };
 
@@ -408,7 +412,7 @@ const transfersKind: Kind<CashTransaction> = {
   lists: ({ partner, probableTransfer }) =>
     partner ? partner.row.cash !== null : probableTransfer !== null,
   columns: [dateColumn, accountColumn(true, "content"), amountColumn],
-  fields: cashKind.fields,
+  details: cashKind.details,
 };
 
 type TransactionsRoute = Extract<Route, { view: "transactions" }>;
@@ -953,61 +957,13 @@ function TransactionList<P extends Part>({
         />
       )}
       {selected && (
-        <TransactionPanel
-          icon={selected.partner ? transferIcon : selected.icon}
-          title={selected.partner ? "Transfer" : selected.title}
-          amount={amountOf(selected.part, selected.partner && "never")}
-          transfer={
-            <TransferSection
-              key={selected.id}
-              row={selected}
-              rows={sides}
-              onChange={onChange}
-            />
-          }
-          splits={
-            categorised(selected) && (
-              <SplitSection
-                key={`splits-${String(selected.id)}`}
-                id={selected.id}
-                annotation={selected.annotation}
-                amount={selected.part.amount ?? "0.00"}
-                rulesCategoryId={
-                  (selected.annotation?.categoryId ?? null) === null
-                    ? selected.categoryId
-                    : undefined
-                }
-                categories={data.categories}
-                onChange={onChange}
-              />
-            )
-          }
-          sides={panelSides(kind, selected, (row) => [
-            ...(categorised(row) && !row.annotation?.splits.length
-              ? ([
-                  [
-                    "Category",
-                    <CategorySelect
-                      key={row.id}
-                      id={row.id}
-                      annotation={row.annotation}
-                      path={row.categoryPath}
-                      categories={data.categories}
-                      onChange={onChange}
-                    />,
-                  ],
-                ] satisfies Field[])
-              : []),
-            [
-              "Note",
-              <NoteInput
-                key={row.id}
-                id={row.id}
-                annotation={row.annotation}
-                onChange={onChange}
-              />,
-            ],
-          ])}
+        <SelectedPanel
+          key={selected.id}
+          kind={kind}
+          row={selected}
+          rows={sides}
+          categories={data.categories}
+          onChange={onChange}
           onClose={() => {
             setSelectedId(null);
           }}
@@ -1034,7 +990,7 @@ function sideOf<P extends Part>(
     splits: [],
     splitIndex: null,
   };
-  return { row, fields: () => kind.fields(row) };
+  return { row, details: () => kind.details(row) };
 }
 
 function mergedTransfers<P extends Part>(listed: Searched<P>[]) {
@@ -1048,18 +1004,90 @@ function mergedTransfers<P extends Part>(listed: Searched<P>[]) {
   );
 }
 
-function panelSides<P extends Part>(
-  kind: Kind<P>,
-  row: Row<P>,
-  annotationFields: (row: Row) => Field[],
-): [PanelSide] | [from: PanelSide, to: PanelSide] {
-  const sideOfRow = (side: Row, fields: Field[]) => ({
-    account: side.account,
-    date: side.part.date,
-    fields: [...annotationFields(side), ...fields],
-  });
-  const own = sideOfRow(row, kind.fields(row));
-  if (!row.partner) return [own];
-  const partner = sideOfRow(row.partner.row, row.partner.fields());
-  return sends(row) ? [own, partner] : [partner, own];
+// A transfer between two cash accounts shows both sides under one head; any other transaction shows itself, and a paired depot transaction its partner as the transfer's side.
+function SelectedPanel<P extends Part>({
+  kind,
+  row,
+  rows,
+  categories,
+  onChange,
+  onClose,
+}: {
+  kind: Kind<P>;
+  row: Row<P>;
+  rows: Row[];
+  categories: Category[];
+  onChange: Change;
+  onClose: () => void;
+}) {
+  const { partner } = row;
+  const pair =
+    partner && row.cash !== null && partner.row.cash !== null
+      ? sends(row)
+        ? [row, partner.row]
+        : [partner.row, row]
+      : null;
+  const own: [string, Detail[]] = [row.account.name, kind.details(row)];
+  const theirs: [string, Detail[]] | null = partner
+    ? [partner.row.account.name, partner.details()]
+    : null;
+  const facts = kind.facts?.(row);
+  return (
+    <TransactionPanel
+      label={pair ? "Transfer" : "Transaction"}
+      wrapTitle={row.depot !== null}
+      icon={pair ? transferIcon : row.icon}
+      title={
+        pair
+          ? pair.map(({ account }) => account.name).join(" → ")
+          : (row.title ?? "")
+      }
+      amount={amountOf(row.part, pair ? "never" : undefined)}
+      subtitle={
+        pair ? (
+          formatDate(row.part.date)
+        ) : (
+          <>
+            {formatDate(row.part.date)} ·
+            <AccountName account={row.account} />
+          </>
+        )
+      }
+      onClose={onClose}
+    >
+      {!pair && (
+        <NoteSection
+          id={row.id}
+          annotation={row.annotation}
+          onChange={onChange}
+        />
+      )}
+      {facts && <Facts facts={facts} />}
+      {categorised(row) && (
+        <CategorySection
+          id={row.id}
+          annotation={row.annotation}
+          amount={row.part.amount ?? "0.00"}
+          rulesCategoryId={
+            (row.annotation?.categoryId ?? null) === null
+              ? row.categoryId
+              : undefined
+          }
+          categories={categories}
+          onChange={onChange}
+        />
+      )}
+      <TransferSection
+        row={row}
+        rows={rows}
+        sides={pair ?? (partner ? [partner.row] : [])}
+        onChange={onChange}
+      />
+      <BankSection
+        groups={
+          !theirs ? [own] : pair?.[1] === row ? [theirs, own] : [own, theirs]
+        }
+      />
+    </TransactionPanel>
+  );
 }

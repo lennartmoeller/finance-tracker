@@ -763,11 +763,12 @@ A brand's link and a rule's required brand fill the Counterparty filter, and a r
 
 **Id:** e4503570-cbd1-40b7-9d52-ae08ce8c1258
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer approval of 2026-12-13 of the agent's first mock round, apart from its layout
 **See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-13
 **See:** apps.md#one-counterparty-column-shows-the-brand-or-the-banks-counterparty-and-a-note-column-the-users-note — 4a785d6b-6139-464a-bc0c-be7ed278c532 — as of 2026-12-13
+**Superseded by:** 8bee9cce-a4b0-4612-aecd-e245111f3fc6
 
 Right after Date and Account, a cash transaction's panel shows Category as a select and every transaction's panel, a transfer's on each side, Note as a one-line input, before the bank's fields.
 The select's first entry follows the rules, reading "Shopping · by rules" or "None · by rules" while no category is set by hand and "By rules" while one is, followed by every category without subcategories by its path; choosing one saves at once, and the note saves when it loses focus or on Enter, while Escape closes the panel without saving.
@@ -809,12 +810,13 @@ A filter tests each split with its own texts and every text of its transaction: 
 
 **Id:** 699657ff-7bf9-46ea-8735-fc9fdd348b4e
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** maintainer decisions of 2026-12-13 in a planning dialogue and in mock rounds 1 to 3
 **See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-13
 **See:** apps.md#a-transactions-panel-sets-its-category-and-note-in-place-and-saves-at-once — e4503570-cbd1-40b7-9d52-ae08ce8c1258 — as of 2026-12-13
 **See:** rules.md#a-brand-suggestions-panel-adds-it-to-a-brand-at-one-click — 8d0c3381-1cc6-49fa-bc86-961a6829936d — as of 2026-12-13
+**Superseded by:** 1d40b4d9-7114-4aa1-8f39-a4b094a6deaf
 
 Below the transfer section, every cash transaction outside transfers has a Splits section of full-width rows with faint lines and a hover background: "Split" on an unsplit transaction, and on a split one a row per split with its category's icon, a borderless category select, its amount, a × on hover and its note below, closed by "Add split".
 The first split's amount is never typed: it is the transaction's amount minus the others', so every change saves at once; an amount that would leave it at 0 is refused with a message, and removing the last other split undoes the split.
@@ -827,3 +829,78 @@ Once split, the transaction's Category row leaves the panel; its Note row stays 
 **Rejected alternative:** typing every split's amount with a line of what is left to assign, and Save and Cancel as in the Rules view's panels.
 
 **Rejected alternative:** boxed amount, select and note fields with "Split" and "Add split" buttons, mock round 1's design.
+
+## A transaction's panel shows every part at once as rows, the brand suggestion panel's way
+
+**Id:** 747449a2-8ec9-4983-8773-b4e2ad926169
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 and 2026-12-14 in a planning dialogue and its mock rounds in the frontend's mock mode
+**See:** rules.md#a-brand-suggestions-panel-adds-it-to-a-brand-at-one-click — 8d0c3381-1cc6-49fa-bc86-961a6829936d — as of 2026-12-14
+**See:** apps.md#side-panels-sit-beside-the-content-below-the-page-head-and-narrow-it — e7d35ff5-6c73-4315-884e-0e5306955c23 — as of 2026-12-14
+
+The panel of a transaction in Cash, Depot and Transfers has a two-line head and below it sections without headings, in this order: the note, a depot transaction's type, quantity and ISIN, the category or the splits, the transfer, and last the bank's counterparty, IBAN and description, label above value, an empty one left out.
+The head holds a 32 px logo, the name over a muted line of the date and the account with its bank logo, and the amount at the right; a cash transaction's or a transfer's name keeps one line, cut by an ellipsis, so these heads share one height, while a security's name wraps over as many lines as it needs.
+A transfer's head reads "Everyday → Reserve" over its date, and the bank's texts of each side stand under its account's name.
+Every list of the panel, its floating category list and the brand suggestion panel share one set of row rules in `style.css`: full-width rows with faint lines and 10 px above and below their content inside the row, so its hover reaches the lines.
+The transfer section shows only where an action fits: an unpaired, unmarked transaction without a probable mark shows none unless another account holds an opposite equal amount in its currency, unpinned and unmarked, and "Choose a partner…" of a probable transfer follows the same rule.
+
+**Reason:** the maintainer found the brand suggestion panel's list well designed and the old panel's boxed fields, mixed visual languages and repeated fields poor; every part shows without a hidden page, and splits and transfer sides look alike.
+
+**Reason:** the maintainer finds the note the most important part and the bank's texts the least, and each section's content tells it apart without a heading.
+
+**Reason:** a button that ends in "no booking to pair with" is a dead end, so the section leaves where no action is possible.
+
+**Rejected alternative:** a short overview whose rows open a page each, which hides every part one click away and adds a page state with Back.
+
+**Rejected alternative:** the category list always open below the bank's texts with the transfer corrections in the head, which pushes everything below a long list and needs a selected split.
+
+**Rejected alternative:** a head without the logo, which loses the logo the table shows; a head of name and amount alone with date and account among the facts, which stacks six labelled facts in Depot.
+
+**Rejected alternative:** "Choose another partner…" and "Not a transfer" side by side in one row, which the maintainer tried and reverted.
+
+**Consequence:** a category change takes two clicks.
+
+## A transaction's category is picked from a search field with a floating list and saves at once
+
+**Id:** 8bee9cce-a4b0-4612-aecd-e245111f3fc6
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 and 2026-12-14 in a planning dialogue and its mock rounds in the frontend's mock mode
+**See:** apps.md#a-transactions-panel-shows-every-part-at-once-as-rows-the-brand-suggestion-panels-way — 747449a2-8ec9-4983-8773-b4e2ad926169 — as of 2026-12-14
+**See:** rules.md#a-category-set-by-hand-wins-over-the-rules — 805915ea-05d8-4615-b528-c0e64772accf — as of 2026-12-14
+
+A click on the category of a cash transaction or of one of its splits turns its row into a search field whose placeholder is the current category, and opens every category without subcategories in a list floating below the row, about ten rows high, over the sections below without moving them.
+"By rules · …" comes first and the current category carries a check; typing filters by path, the arrow keys move the highlight, Enter or a click saves at once, and Escape or a click outside closes without a change.
+Closed, the row shows the category's icon and path, followed by "by rules" while no category is set by hand.
+The note, a borderless input with a pencil, saves when it loses focus or on Enter; the table marks no category set by hand.
+
+**Reason:** setting one transaction's category or note is a single change, as the transfer section's actions are, so it needs no form.
+
+**Reason:** the floating list moves no content, keeps the transaction in view, serves the transaction and every split alike, and allows both browsing and typing.
+
+**Rejected alternative:** a form with Save and Cancel, as the Rules view's panels have; a mark on categories set by hand in the Category column.
+
+**Rejected alternative:** a list opening in place below the row, whose content shift the maintainer disliked; a floating list with a search row of its own; the panel turned into a category page, which hides the transaction while choosing; a search showing six matches only, which cannot be browsed; a command palette over the whole app for one field; every category as an always-open chip, about eleven lines more on every cash transaction.
+
+## A split transaction lists its splits in the category's place, the first split holding the rest
+
+**Id:** 1d40b4d9-7114-4aa1-8f39-a4b094a6deaf
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** maintainer decisions of 2026-12-13 and 2026-12-14 in a planning dialogue and its mock rounds in the frontend's mock mode
+**See:** transactions.md#a-transactions-splits-divide-its-amount-by-category-in-a-table-of-their-own — 4c8a1f17-200c-4e32-9bfb-b23fbe2a28b3 — as of 2026-12-14
+**See:** apps.md#a-transactions-panel-shows-every-part-at-once-as-rows-the-brand-suggestion-panels-way — 747449a2-8ec9-4983-8773-b4e2ad926169 — as of 2026-12-14
+
+An unsplit cash transaction outside transfers shows its category row followed by "Add split" with a split icon; a split one lists in the category's place a row per split with its category's icon and path, its amount, a × and its note below, followed by "Add split", whose row then takes the new split's amount.
+The first split's amount is never typed: it is the transaction's amount minus the others', so every change saves at once; an amount that would leave it at 0 is refused with a message, and removing the last other split undoes the split.
+The transaction's own note stays first in the panel.
+
+**Reason:** the common case takes one typed amount, and no unbalanced state exists between two changes.
+
+**Rejected alternative:** typing every split's amount with a line of what is left to assign, and Save and Cancel as in the Rules view's panels.
+
+**Rejected alternative:** boxed amount, select and note fields with "Split" and "Add split" buttons; a Splits section of its own below the transfer section, beside the transaction's Category row.

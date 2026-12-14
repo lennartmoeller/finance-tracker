@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Plus, Split as SplitIcon, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Pencil, Split as SplitIcon, X } from "lucide-react";
 import type {
   Annotation,
   Category,
@@ -19,8 +19,10 @@ type Annotated = {
   onChange: Change;
 };
 
-// The path of the category the rules give, null for none, or undefined where a category set by hand hides it.
-type Rules = string | null | undefined;
+type Categories = Map<number | null, Category>;
+
+// The category the rules give, null for none, or undefined where a category set by hand hides it.
+type RulesCategory = Category | null | undefined;
 
 function useAnnotate({ id, annotation, onChange }: Annotated) {
   const [error, setError] = useState("");
@@ -42,61 +44,13 @@ function useAnnotate({ id, annotation, onChange }: Annotated) {
   return { annotate, setError, message };
 }
 
-// Uncontrolled, keyed by the saved value, so a choice stays on screen until the reload shows it saved.
-function CategoryChoice({
-  className = "input",
-  disabled = false,
-  value,
-  rules,
-  categories,
-  onChoose,
-}: {
-  className?: string;
-  disabled?: boolean;
-  value: number | null;
-  rules: Rules;
-  categories: Category[];
-  onChoose: (categoryId: number | null) => void;
-}) {
-  const byCategory = byId(categories);
-  return (
-    <select
-      key={String(value)}
-      className={className}
-      aria-label="Category"
-      disabled={disabled}
-      defaultValue={value ?? ""}
-      onChange={(event) => {
-        onChoose(event.target.value ? Number(event.target.value) : null);
-      }}
-    >
-      <option value="">
-        {value === null && rules !== undefined
-          ? `${rules ?? "None"} · by rules`
-          : "By rules"}
-      </option>
-      {categories
-        .filter((category) => !isFolder(categories, category))
-        .map((category): [number, string] => [
-          category.id,
-          categoryPath(byCategory, category),
-        ])
-        .sort(([, a], [, b]) => a.localeCompare(b))
-        .map(([id, text]) => (
-          <option key={id} value={id}>
-            {text}
-          </option>
-        ))}
-    </select>
-  );
-}
-
+// Uncontrolled, keyed by the saved value, so a typed note stays on screen until the reload shows it saved.
 function NoteField({
-  className = "input",
+  className,
   value,
   onSave,
 }: {
-  className?: string;
+  className: string;
   value: string | null;
   onSave: (note: string | null) => void;
 }) {
@@ -120,21 +74,18 @@ function NoteField({
   );
 }
 
-export function CategorySelect({
-  path,
-  categories,
+export function Note({
+  className,
   ...annotated
-}: Annotated & { path: string | undefined; categories: Category[] }) {
+}: Annotated & { className: string }) {
   const { annotate, message } = useAnnotate(annotated);
-  const set = annotated.annotation?.categoryId ?? null;
   return (
     <>
-      <CategoryChoice
-        value={set}
-        rules={set === null ? (path ?? null) : undefined}
-        categories={categories}
-        onChoose={(categoryId) => {
-          annotate({ categoryId });
+      <NoteField
+        className={className}
+        value={annotated.annotation?.note ?? null}
+        onSave={(note) => {
+          annotate({ note });
         }}
       />
       {message}
@@ -142,17 +93,233 @@ export function CategorySelect({
   );
 }
 
-export function NoteInput(annotated: Annotated) {
-  const { annotate, message } = useAnnotate(annotated);
+export function NoteSection(annotated: Annotated) {
+  return (
+    <section className="panel-section">
+      <div className="rows">
+        <label className="row">
+          <Pencil />
+          <Note className="bare" {...annotated} />
+        </label>
+      </div>
+    </section>
+  );
+}
+
+// A row with its note below its label, and the amount and a remove button at the right, centred on both, as a split or a transfer's side.
+export function AmountRow({
+  label,
+  amount,
+  note,
+  onRemove,
+}: {
+  label: ReactNode;
+  amount?: ReactNode;
+  note?: ReactNode;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="amount-row">
+      <div className="amount-row-text">
+        {label}
+        {note}
+      </div>
+      {amount ?? <span />}
+      {onRemove ? (
+        <button
+          type="button"
+          className="split-remove"
+          title="Remove split"
+          aria-label="Remove split"
+          onClick={onRemove}
+        >
+          <X />
+        </button>
+      ) : (
+        <span />
+      )}
+    </div>
+  );
+}
+
+// The parent path gives way to an ellipsis before the category's own name does.
+function PathText({
+  categories,
+  category,
+}: {
+  categories: Categories;
+  category: Category | null | undefined;
+}) {
+  if (!category) return <span className="path-text path">None</span>;
+  const parent = categories.get(category.parentId);
+  return (
+    <span className="path-text">
+      {parent && (
+        <span className="path">{categoryPath(categories, parent)} ›&nbsp;</span>
+      )}
+      <span>{category.name}</span>
+    </span>
+  );
+}
+
+// Closed, the category; open, a search field over every category without subcategories, whose list floats below the row.
+function CategoryField({
+  open,
+  disabled = false,
+  onOpen,
+  ...search
+}: CategorySearchProps & {
+  open: boolean;
+  disabled?: boolean;
+  onOpen: () => void;
+}) {
+  const { categories, value, rules } = search;
+  const category = value === null ? rules : categories.get(value);
+  if (open) return <CategorySearch {...search} />;
+  return (
+    <button
+      type="button"
+      className="pick"
+      aria-label="Category"
+      disabled={disabled}
+      onClick={onOpen}
+    >
+      <CategoryIcon name={categoryIcon(categories, category ?? undefined)} />
+      <PathText categories={categories} category={category} />
+      {value === null && <span className="by-rules">by rules</span>}
+    </button>
+  );
+}
+
+type CategorySearchProps = {
+  categories: Categories;
+  list: Category[];
+  value: number | null;
+  rules: RulesCategory;
+  onChoose: (categoryId: number | null) => void;
+  onClose: () => void;
+};
+
+// The list keeps the field focused when clicked, so a click outside both closes it through the field's blur.
+function CategorySearch({
+  categories,
+  list,
+  value,
+  rules,
+  onChoose,
+  onClose,
+}: CategorySearchProps) {
+  const [typed, setTyped] = useState("");
+  const [active, setActive] = useState(0);
+  const listed = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    listed.current
+      ?.querySelector(".active")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+  const search = typed.trim().toLowerCase();
+  const current = value === null ? rules : categories.get(value);
+  const options: [
+    categoryId: number | null,
+    icon: string | null,
+    text: ReactNode,
+  ][] = [
+    ...("by rules".includes(search)
+      ? ([
+          [
+            null,
+            categoryIcon(categories, rules ?? undefined),
+            <>
+              By rules
+              {rules !== undefined && (
+                <span className="path">
+                  {" "}
+                  · {rules ? categoryPath(categories, rules) : "None"}
+                </span>
+              )}
+            </>,
+          ],
+        ] satisfies [number | null, string | null, ReactNode][])
+      : []),
+    ...list
+      .filter((category) => !isFolder(list, category))
+      .map((category): [Category, string] => [
+        category,
+        categoryPath(categories, category),
+      ])
+      .filter(([, path]) => path.toLowerCase().includes(search))
+      .sort(([, a], [, b]) => a.localeCompare(b))
+      .map(([category]): [number, string | null, ReactNode] => [
+        category.id,
+        categoryIcon(categories, category),
+        <PathText categories={categories} category={category} />,
+      ]),
+  ];
   return (
     <>
-      <NoteField
-        value={annotated.annotation?.note ?? null}
-        onSave={(note) => {
-          annotate({ note });
+      <label className="pick">
+        <CategoryIcon name={categoryIcon(categories, current ?? undefined)} />
+        <input
+          className="bare"
+          aria-label="Category"
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={current ? categoryPath(categories, current) : "None"}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            setActive(0);
+          }}
+          onBlur={onClose}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActive(
+                Math.min(Math.max(active + step, 0), options.length - 1),
+              );
+            }
+            const chosen = options[active];
+            if (event.key === "Enter" && chosen) onChoose(chosen[0]);
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              onClose();
+            }
+          }}
+        />
+      </label>
+      <div
+        className="category-list"
+        ref={listed}
+        onMouseDown={(event) => {
+          event.preventDefault();
         }}
-      />
-      {message}
+      >
+        <div className="rows">
+          {options.length ? (
+            options.map(([categoryId, icon, text], index) => (
+              <button
+                key={String(categoryId)}
+                type="button"
+                className={index === active ? "row active" : "row"}
+                onMouseMove={() => {
+                  setActive(index);
+                }}
+                onClick={() => {
+                  onChoose(categoryId);
+                }}
+              >
+                <CategoryIcon name={icon} />
+                <span className="grow">{text}</span>
+                {categoryId === value && <Check className="check" />}
+              </button>
+            ))
+          ) : (
+            <div className="row muted">No category matches.</div>
+          )}
+        </div>
+      </div>
     </>
   );
 }
@@ -175,7 +342,7 @@ function AmountField({
   return (
     <input
       key={text}
-      className="bare split-amount"
+      className="bare amount"
       aria-label={label}
       placeholder="0,00"
       autoComplete="off"
@@ -197,45 +364,8 @@ function AmountField({
   );
 }
 
-function SplitRow({
-  icon,
-  category,
-  amount,
-  note,
-  onRemove,
-}: {
-  icon: string | null;
-  category: ReactNode;
-  amount: ReactNode;
-  note?: ReactNode;
-  onRemove?: () => void;
-}) {
-  return (
-    <div className="split-row">
-      <span className="named">
-        <CategoryIcon name={icon} />
-        {category}
-      </span>
-      {amount}
-      {onRemove ? (
-        <button
-          type="button"
-          className="split-remove"
-          title="Remove split"
-          aria-label="Remove split"
-          onClick={onRemove}
-        >
-          <X />
-        </button>
-      ) : (
-        <span />
-      )}
-      {note}
-    </div>
-  );
-}
-
-export function SplitSection({
+// A transaction's category, or its splits once split: each change saves at once.
+export function CategorySection({
   amount,
   rulesCategoryId,
   categories,
@@ -248,40 +378,72 @@ export function SplitSection({
 }) {
   const { annotate, setError, message } = useAnnotate(annotated);
   const [adding, setAdding] = useState(false);
+  const [picking, setPicking] = useState<number | null>(null);
   const { annotation } = annotated;
   const saved = annotation?.splits ?? [];
   const byCategory = byId(categories);
-  const rulesCategory =
-    rulesCategoryId === undefined ? undefined : byCategory.get(rulesCategoryId);
   const rules =
     rulesCategoryId === undefined
       ? undefined
-      : rulesCategory
-        ? categoryPath(byCategory, rulesCategory)
-        : null;
-  const iconOf = (categoryId: number | null) =>
-    categoryIcon(
-      byCategory,
-      categoryId === null ? rulesCategory : byCategory.get(categoryId),
-    );
-  const addButton = (label: string, icon: ReactNode) => (
+      : (byCategory.get(rulesCategoryId) ?? null);
+  const field = (
+    index: number,
+    categoryId: number | null,
+    onChoose: (categoryId: number | null) => void,
+    disabled = false,
+  ) => (
+    <CategoryField
+      categories={byCategory}
+      list={categories}
+      value={categoryId}
+      rules={rules}
+      open={picking === index}
+      disabled={disabled}
+      onOpen={() => {
+        setPicking(index);
+      }}
+      onClose={() => {
+        setPicking(null);
+      }}
+      onChoose={(chosen) => {
+        setPicking(null);
+        if (chosen !== categoryId) onChoose(chosen);
+      }}
+    />
+  );
+  const addButton = (
     <button
       type="button"
-      className="split-add named"
+      className="row muted"
       onClick={() => {
+        setPicking(null);
         setAdding(true);
       }}
     >
-      {icon}
-      <span>{label}</span>
+      <SplitIcon />
+      Add split
     </button>
   );
-  if (!saved.length && !adding)
-    return (
-      <section className="panel-section split-section">
-        <div className="split-rows">{addButton("Split", <SplitIcon />)}</div>
-      </section>
+  const section = (rows: ReactNode) => (
+    <section className="panel-section">
+      <div className="rows">{rows}</div>
+      {message}
+    </section>
+  );
+
+  if (!saved.length && !adding) {
+    const own = annotation?.categoryId ?? null;
+    return section(
+      <>
+        <AmountRow
+          label={field(0, own, (categoryId) => {
+            annotate({ categoryId });
+          })}
+        />
+        {addButton}
+      </>,
     );
+  }
 
   const first: Split = saved[0] ?? {
     amount,
@@ -320,102 +482,93 @@ export function SplitSection({
     setError(amountMessage);
     return false;
   };
-  const choice = (
-    split: Split,
-    onChoose: (categoryId: number | null) => void,
-  ) => (
-    <CategoryChoice
-      className="bare"
-      disabled={!saved.length}
-      value={split.categoryId}
-      rules={rules}
-      categories={categories}
-      onChoose={onChoose}
-    />
-  );
   const note = (split: Split, onSave: (note: string | null) => void) =>
     saved.length > 0 && (
       <NoteField
-        className="bare split-note"
+        className="bare note-line"
         value={split.note}
         onSave={onSave}
       />
     );
-
-  return (
-    <section className="panel-section split-section">
-      <h3>Splits</h3>
-      <div className="split-rows">
-        <SplitRow
-          icon={iconOf(first.categoryId)}
-          category={choice(first, (categoryId) => {
+  return section(
+    <>
+      <AmountRow
+        label={field(
+          0,
+          first.categoryId,
+          (categoryId) => {
             annotate({ splits: [{ ...first, categoryId }, ...others] });
+          },
+          !saved.length,
+        )}
+        amount={
+          <span
+            className="amount rest"
+            title="The rest of the transaction's amount"
+          >
+            {formatMoneyInput(restOf(others))}
+          </span>
+        }
+        note={note(first, (note) => {
+          annotate({ splits: [{ ...first, note }, ...others] });
+        })}
+      />
+      {others.map((split, index) => (
+        <AmountRow
+          key={index}
+          label={field(index + 1, split.categoryId, (categoryId) => {
+            save(changed(index, { categoryId }));
           })}
           amount={
-            <span
-              className="split-rest"
-              title="The rest of the transaction's amount"
-            >
-              {formatMoneyInput(restOf(others))}
+            <AmountField
+              value={split.amount}
+              label="Amount"
+              onSave={(typed) => {
+                saveAmount(typed, (amount) => changed(index, { amount }));
+              }}
+            />
+          }
+          note={note(split, (note) => {
+            save(changed(index, { note }));
+          })}
+          onRemove={() => {
+            save(others.filter((_, other) => other !== index));
+          }}
+        />
+      ))}
+      {adding ? (
+        <AmountRow
+          label={
+            <span className="pick">
+              <span className="logo">
+                <SplitIcon />
+              </span>
+              <span className="path">Add split</span>
             </span>
           }
-          note={note(first, (note) => {
-            annotate({ splits: [{ ...first, note }, ...others] });
-          })}
-        />
-        {others.map((split, index) => (
-          <SplitRow
-            key={index}
-            icon={iconOf(split.categoryId)}
-            category={choice(split, (categoryId) => {
-              save(changed(index, { categoryId }));
-            })}
-            amount={
-              <AmountField
-                value={split.amount}
-                label="Amount"
-                onSave={(typed) => {
-                  saveAmount(typed, (amount) => changed(index, { amount }));
-                }}
-              />
-            }
-            note={note(split, (note) => {
-              save(changed(index, { note }));
-            })}
-            onRemove={() => {
-              save(others.filter((_, other) => other !== index));
-            }}
-          />
-        ))}
-        {adding ? (
-          <SplitRow
-            icon={null}
-            category={<span className="split-new">New split</span>}
-            amount={
-              <AmountField
-                value={null}
-                label="Amount to split off"
-                onSave={(typed) => {
-                  if (
-                    saveAmount(typed, (amount) => [
-                      ...others,
-                      { amount, categoryId: null, note: null },
-                    ])
-                  )
-                    setAdding(false);
-                }}
-                onCancel={() => {
-                  setError("");
+          amount={
+            <AmountField
+              value={null}
+              label="Amount to split off"
+              onSave={(typed) => {
+                if (
+                  saveAmount(typed, (amount) => [
+                    ...others,
+                    { amount, categoryId: null, note: null },
+                  ])
+                )
                   setAdding(false);
-                }}
-              />
-            }
-          />
-        ) : (
-          addButton("Add split", <Plus />)
-        )}
-      </div>
-      {message}
-    </section>
+              }}
+              onCancel={() => {
+                setError("");
+                setAdding(false);
+              }}
+            />
+          }
+        />
+      ) : (
+        addButton
+      )}
+    </>,
   );
 }

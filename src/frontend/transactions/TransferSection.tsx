@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { ArrowLeftRight, Ban, Pin, PinOff, Undo2 } from "lucide-react";
 import type {
   CashTransaction,
   DepotTransaction,
@@ -8,6 +9,7 @@ import { errorMessage } from "@finance-tracker/shared/error-message";
 import { AccountName } from "../AccountName.tsx";
 import type { Api, Change } from "../App.tsx";
 import { formatAmount, formatDate } from "../format.ts";
+import { AmountRow, Note } from "./Annotation.tsx";
 import type { Row } from "./Transactions.tsx";
 
 const amountText = (
@@ -43,13 +45,16 @@ export function probableText({ part, probableTransfer, suggested }: Row) {
   return `${part.amount?.startsWith("-") ? "Goes to" : "Comes from"} ${bank ?? ""}, but no ${bank ?? ""} booking of ${amountText(part, true)} lies within 7 days.`;
 }
 
+// A transaction's transfer: its sides once paired, else what pins or marks it; sides lists the transactions of the pair the panel shows as rows.
 export function TransferSection({
   row,
   rows,
+  sides,
   onChange,
 }: {
   row: Row;
   rows: Row[];
+  sides: Row[];
   onChange: Change;
 }) {
   const [choosing, setChoosing] = useState(false);
@@ -60,23 +65,25 @@ export function TransferSection({
       setError(errorMessage(failure));
     });
   };
-  const button = (label: string, onClick: () => void) => (
-    <button
-      key={label}
-      type="button"
-      className="button secondary"
-      onClick={onClick}
-    >
+  const action = (icon: ReactNode, label: string, onClick: () => void) => (
+    <button key={label} type="button" className="row muted" onClick={onClick}>
+      {icon}
       {label}
     </button>
   );
-  const pin = (other: Row) => {
+  const candidate = (other: Row) => {
     const days = daysFrom(row.part.date, other.part.date);
     const apart = Math.abs(days);
     return (
-      <div key={other.id} className="candidate">
-        <div>
-          <AccountName account={other.account} />
+      <button
+        key={other.id}
+        type="button"
+        className="row"
+        onClick={call((api) =>
+          api.transfer.pin({ id: row.id, partnerId: other.id }),
+        )}
+      >
+        <AccountName account={other.account}>
           <small>
             {formatDate(other.part.date)} ·{" "}
             {days === 0
@@ -84,107 +91,117 @@ export function TransferSection({
               : `${String(apart)} ${apart === 1 ? "day" : "days"} ${days < 0 ? "before" : "after"}`}
             {other.title && ` · ${other.title}`}
           </small>
-        </div>
-        {button(
-          "Pin",
-          call((api) => api.transfer.pin({ id: row.id, partnerId: other.id })),
-        )}
-      </div>
+        </AccountName>
+        <span className="hint">
+          <Pin />
+          Pin
+        </span>
+      </button>
     );
   };
-  const section = (
-    heading: string | null,
-    text: string | null,
-    body: ReactNode,
-    actions: ReactNode[],
-  ) => (
+  // Bookings this one could pin to, closest first; the suggested partner has a row of its own.
+  const others = rows
+    .filter(
+      (other) =>
+        other.accountId !== row.accountId &&
+        other.part.currency === row.part.currency &&
+        row.part.amount !== null &&
+        other.part.amount === negated(row.part.amount) &&
+        other.transferProof?.kind !== "pinned" &&
+        !other.noTransfer &&
+        other.id !== row.suggested?.row.id,
+    )
+    .sort(
+      (a, b) =>
+        Math.abs(daysFrom(row.part.date, a.part.date)) -
+          Math.abs(daysFrom(row.part.date, b.part.date)) || a.id - b.id,
+    );
+  const section = (text: string | null, body: ReactNode) => (
     <section className="panel-section">
-      {heading && (
-        <h3
-          className={row.probableTransfer && !choosing ? "probable" : undefined}
-        >
-          {heading}
-        </h3>
-      )}
       {text && <p>{text}</p>}
-      {body}
-      <div className="panel-actions">{actions}</div>
+      <div className="rows">{body}</div>
       {error && <p className="field-message invalid">{error}</p>}
     </section>
   );
 
   if (row.partner) {
     const ids = [row.id, row.partner.row.id];
-    return row.transferProof?.kind === "pinned"
-      ? section("Transfer", proofText(row), null, [
-          button(
-            "Unpin",
-            call((api) => api.transfer.release({ ids })),
-          ),
-        ])
-      : section("Transfer", proofText(row), null, [
-          button(
-            "Not a transfer",
-            call((api) => api.transfer.exclude({ ids })),
-          ),
-        ]);
+    return section(
+      proofText(row),
+      <>
+        {sides.map((side) => (
+          <AmountRow
+            key={side.id}
+            label={
+              <AccountName account={side.account}>
+                <span className="path"> · {formatDate(side.part.date)}</span>
+              </AccountName>
+            }
+            amount={<span className="amount">{amountText(side.part)}</span>}
+            note={
+              <Note
+                key={side.id}
+                className="bare note-line"
+                id={side.id}
+                annotation={side.annotation}
+                onChange={onChange}
+              />
+            }
+          />
+        ))}
+        {row.transferProof?.kind === "pinned"
+          ? action(
+              <PinOff />,
+              "Unpin",
+              call((api) => api.transfer.release({ ids })),
+            )
+          : action(
+              <Ban />,
+              "Not a transfer",
+              call((api) => api.transfer.exclude({ ids })),
+            )}
+      </>,
+    );
   }
   if (row.noTransfer)
-    return section("Not a transfer", "Marked by you.", null, [
-      button(
+    return section(
+      "Marked by you as not a transfer.",
+      action(
+        <Undo2 />,
         "Undo",
         call((api) => api.transfer.release({ ids: [row.id] })),
       ),
-    ]);
-  if (choosing) {
-    const candidates = rows
-      .filter(
-        (other) =>
-          other.accountId !== row.accountId &&
-          other.part.currency === row.part.currency &&
-          row.part.amount !== null &&
-          other.part.amount === negated(row.part.amount) &&
-          other.transferProof?.kind !== "pinned" &&
-          !other.noTransfer,
-      )
-      .sort(
-        (a, b) =>
-          Math.abs(daysFrom(row.part.date, a.part.date)) -
-            Math.abs(daysFrom(row.part.date, b.part.date)) || a.id - b.id,
-      );
-    return section(
-      "Pin a transfer partner",
-      `Bookings of ${amountText(row.part, true)} on your other accounts, closest first.`,
-      candidates.length ? (
-        candidates.map(pin)
-      ) : (
-        <p>No booking of that amount.</p>
-      ),
-      [
-        button("Cancel", () => {
-          setChoosing(false);
-        }),
-      ],
     );
-  }
   if (row.probableTransfer)
     return section(
-      "Probably a transfer",
       probableText(row),
-      row.suggested && pin(row.suggested.row),
-      [
-        button("Choose a partner…", () => {
-          setChoosing(true);
-        }),
-        button(
+      <>
+        {row.suggested && candidate(row.suggested.row)}
+        {choosing
+          ? others.map(candidate)
+          : others.length > 0 &&
+            action(
+              <ArrowLeftRight />,
+              row.suggested ? "Choose another partner…" : "Choose a partner…",
+              () => {
+                setChoosing(true);
+              },
+            )}
+        {action(
+          <Ban />,
           "Not a transfer",
           call((api) => api.transfer.exclude({ ids: [row.id] })),
-        ),
-      ],
+        )}
+      </>,
     );
-  return section(null, null, null, [
-    button("Pin as transfer…", () => {
-      setChoosing(true);
-    }),
-  ]);
+  if (!others.length) return null;
+  return section(
+    null,
+    <>
+      {action(<ArrowLeftRight />, "Pin as transfer…", () => {
+        setChoosing(!choosing);
+      })}
+      {choosing && others.map(candidate)}
+    </>,
+  );
 }
