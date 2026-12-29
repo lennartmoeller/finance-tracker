@@ -1,4 +1,4 @@
-FROM pgplex/pgschema:2.0.2 AS pgschema
+FROM pgplex/pgschema:2.1.0 AS pgschema
 
 FROM node:26.13.0-alpine AS workspace
 WORKDIR /app
