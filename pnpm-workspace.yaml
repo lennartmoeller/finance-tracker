@@ -9,3 +9,10 @@ allowBuilds:
 overrides:
   # @mozilla/firefox-devtools-mcp 0.10.7 pins 1.29.0, which has known advisories; remove once it depends on 1.32.0 or later.
   "@modelcontextprotocol/sdk": ^1.32.2
+  # @mozilla/firefox-devtools-mcp 0.11.2 pins 8.21.0, which has a known advisory; remove once it depends on 8.23.2 or later.
+  ws: ^8.23.2
+  # multimatch 8.0.0, which web-ext pins, depends on minimatch 10, which has known advisories; remove once it depends on 11.0.8 or later.
+  multimatch>minimatch: ^11.0.25
+  # cheerio 1.2.0, which addons-linter pins, depends on parse5 7 and css-what 6, which have known advisories; remove once it depends on 8.1.1 and 8.1.0 or later.
+  parse5: ^8.1.1
+  css-what: ^8.1.0
