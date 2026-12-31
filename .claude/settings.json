@@ -12,5 +12,8 @@
       },
       "autoUpdate": true
     }
+  },
+  "sandbox": {
+    "excludedCommands": ["docker compose *"]
   }
 }
