@@ -1,3 +1,4 @@
 *.md
 pnpm-lock.yaml
 chart/templates/
+.claude/settings.local.json
