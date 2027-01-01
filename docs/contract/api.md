@@ -1,6 +1,7 @@
 # API
 
 The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src/shared/contract.ts) defines with their input and output schemas.
+It refuses every call without the header `X-CSRF-Token: orpc`, which the shared client and the price fill send and another website cannot, because nginx adds the API token to every request.
 
 | Procedure | Caller | Does |
 | --- | --- | --- |

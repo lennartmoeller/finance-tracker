@@ -14,7 +14,7 @@ Run `pnpm install`, install a container runtime with Compose, such as Docker Des
 docker compose up -d --build
 
 # Fill the prices of the securities held up to yesterday
-curl -X POST http://localhost:8080/rpc/price/fill -H 'Content-Type: application/json' -d '{}'
+curl -X POST http://localhost:8080/rpc/price/fill -H 'Content-Type: application/json' -H 'X-CSRF-Token: orpc' -d '{}'
 ```
 
 Install the browser extension from the XPI file of the [latest release](https://github.com/lennartmoeller/finance-tracker/releases/latest) with "Install Add-on From File" in `about:addons`, and connect its popup to `http://localhost:8080`, whose frontend adds the API token itself.
