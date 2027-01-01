@@ -37,7 +37,7 @@ flowchart LR
   end
   subgraph namespace["The Helm release's namespace"]
     secret[/"Secret finance-tracker:<br/>API_TOKEN, LOGO_DEV_SECRET_KEY,<br/>POSTGRES_PASSWORD"/]
-    frontend["Deployment frontend, nginx,<br/>NodePort Service on port frontend.nodePort"]
+    frontend["Deployment frontend, nginx,<br/>ClusterIP Service, or NodePort<br/>Service on port frontend.nodePort"]
     subgraph backendpod["Deployment backend, one pod, replaced by Recreate"]
       migrate["Init container migrate,<br/>the backend's image"]
       backend["Container backend,<br/>ClusterIP Service"]
@@ -45,8 +45,8 @@ flowchart LR
     postgres[("StatefulSet postgres,<br/>ClusterIP Service,<br/>1 GiB volume from a claim template")]
     cron["CronJob price-fill,<br/>daily at 01:00 Europe/Berlin"]
   end
-  page -- "node address and NodePort,<br/>the build's files,<br/>index.html for every other path" --> frontend
-  extension -- "/rpc at the node address and NodePort" --> frontend
+  page -- "the deployment's Ingress, or node address<br/>and NodePort, the build's files,<br/>index.html for every other path" --> frontend
+  extension -- "/rpc at the same address" --> frontend
   frontend -- "/rpc and /logos, adds API_TOKEN" --> backend
   migrate -- "pgschema brings the database to schema.sql,<br/>before the backend starts" --> postgres
   backend --> postgres
@@ -54,9 +54,9 @@ flowchart LR
   secret -.-> frontend & backendpod & postgres & cron
 ```
 
-The chart [`chart/`](../../chart/) deploys one release per namespace under fixed resource names, with `frontend.nodePort` as the one value a deployment sets, which Kubernetes picks when unset.
+The chart [`chart/`](../../chart/) deploys one release per namespace under fixed resource names, with `frontend.nodePort` as the one value a deployment can set, without which the frontend's Service is internal and the deployment brings its own Ingress to it.
 It reads the Secret `finance-tracker`, which the deployment provides; the backend's database URL holds `POSTGRES_PASSWORD` unescaped, so it must be URL-safe.
-A NetworkPolicy admits connections to PostgreSQL only from the backend's pod, so the frontend's NodePort is the one way into the release from outside the cluster.
+A NetworkPolicy admits connections to PostgreSQL only from the backend's pod, so the frontend's Service is the one way into the release from outside the cluster.
 
 ## Releases
 

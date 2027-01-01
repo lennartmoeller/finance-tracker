@@ -5,6 +5,7 @@ import {
 } from "node:http";
 import { implement, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/node";
+import { SimpleCsrfProtectionHandlerPlugin } from "@orpc/server/plugins";
 import pg from "pg";
 import { contract } from "@finance-tracker/shared/contract";
 import { annotateTransaction } from "./annotations.ts";
@@ -132,6 +133,7 @@ const handler = new RPCHandler(
       ),
     },
   }),
+  { plugins: [new SimpleCsrfProtectionHandlerPlugin()] },
 );
 
 async function respond(request: IncomingMessage, response: ServerResponse) {

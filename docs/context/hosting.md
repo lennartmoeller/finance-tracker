@@ -46,12 +46,12 @@ The Compose database on the maintainer's machine is test data, which a check may
 **See:** hosting.md#a-helm-chart-on-k3s-is-the-only-production-deployment — 4fade0dd-8483-47e6-9e4d-862672214e6a — as of 2026-11-12
 
 The chart names its resources `backend`, `frontend`, `postgres` and `price-fill`, without the release name and without template helpers, so one release lives per namespace.
-It reads the existing Secret `finance-tracker` with `API_TOKEN`, `LOGO_DEV_SECRET_KEY` and `POSTGRES_PASSWORD` and never creates it, and its one value for a deployment is `frontend.nodePort`.
+It reads the existing Secret `finance-tracker` with `API_TOKEN`, `LOGO_DEV_SECRET_KEY` and `POSTGRES_PASSWORD` and never creates it, and its one value for a deployment is the optional `frontend.nodePort`.
 It has no probes, resource limits, Ingress, Helm hooks, CRDs, `lookup` or random values.
 
 **Reason:** the nginx template's `http://backend:3000` then works in Compose and in the chart alike.
 
-**Reason:** the home network is the chart's one consumer and sets only the port; Argo CD renders with `helm template`, so a looked-up or random value would change on every render; the backend's migrate step retries until PostgreSQL answers, so probes would add nothing.
+**Reason:** the home network is the chart's one consumer and sets at most the port; Argo CD renders with `helm template`, so a looked-up or random value would change on every render; the backend's migrate step retries until PostgreSQL answers, so probes would add nothing.
 
 **Rejected alternative:** resource names prefixed with the release name through template helpers, Helm's convention, which needs the backend's name passed into the nginx configuration.
 
@@ -106,9 +106,10 @@ A refused plan keeps the pod in its init container and the backend down, until t
 
 **Id:** f866a1c6-6b1a-4757-a8c9-1cbca2957be3
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** a proposal from the home network's planning, decided by the maintainer on 2026-11-12
+**Superseded by:** 7a3ac308-5791-481d-a83e-34540a1c58be
 
 The frontend's Service is a NodePort, and the backend's and PostgreSQL's are cluster-internal.
 The browser extension's address in the cluster is the frontend's origin, whose nginx forwards `/rpc` to the backend with its own token, and the daily price fill calls the backend inside the cluster.
@@ -492,3 +493,46 @@ The images, the chart and the signed extension are built from the tag, and a `re
 **Rejected alternative:** closing each major's pull request, after which Renovate skips only that major and proposes the next one.
 
 The maintainer asked for no more pull requests for PostgreSQL majors; choosing this rule over the alternatives and the reason from the image's layout come from the coding agent's reading, which is why the evidence is inferred.
+
+## Only the frontend is reachable from outside the cluster, at a port or through the deployment's Ingress
+
+**Id:** 7a3ac308-5791-481d-a83e-34540a1c58be
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** a proposal from the home network's planning, decided by the maintainer on 2026-11-12; the same planning, decided by the maintainer on 2027-01-01
+**See:** hosting.md#the-chart-has-fixed-names-one-value-and-one-secret — b502b030-c0d4-4e30-a029-2373ba15ae07 — as of 2027-01-01
+
+The frontend's Service is internal unless `frontend.nodePort` is set, and the backend's and PostgreSQL's are always internal.
+The home network puts its own Ingress with HTTPS and a name in front of the frontend's Service.
+The browser extension's address in the cluster is the frontend's origin, whose nginx forwards `/rpc` to the backend with its own token, and the daily price fill calls the backend inside the cluster.
+
+**Reason:** the frontend's address grants full access without a token anyway, so a second way in to the backend with its token check adds an exposed port and a value but no protection.
+
+**Reason:** the port stays possible, so that a release does not close the address a deployment still uses.
+
+**Rejected alternative:** a NodePort for the backend as well, which the extension would reach with its own token.
+
+**Rejected alternative:** an Ingress in the chart, whose name and certificate belong to the deployment.
+
+**Consequence:** in the cluster the extension's token goes unused; locally it still guards the backend's port 3000.
+
+## The backend refuses calls without oRPC's CSRF header
+
+**Id:** 0a87e21c-523d-4d8d-a884-11319bdb7b95
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** a security review in the home network's planning, accepted by the maintainer on 2027-01-01; a test of oRPC 1.17.4 with a made-up handler, 2027-01-01
+**See:** hosting.md#nginx-serves-the-frontend-and-adds-the-api-token — 5de12c1a-cef7-49ba-8e78-8dc488c7f6b3 — as of 2027-01-01
+**See:** hosting.md#only-the-frontend-is-reachable-from-outside-the-cluster-at-a-port-or-through-the-deployments-ingress — 7a3ac308-5791-481d-a83e-34540a1c58be — as of 2027-01-01
+
+oRPC's `SimpleCsrfProtectionHandlerPlugin` refuses every call without the header `X-CSRF-Token: orpc`, and its counterpart in the shared client sends it for the frontend and the extension.
+
+**Reason:** nginx adds the API token to every request, so without the header any website open in a browser on the LAN could send writes, although it could not read the answers.
+Another website cannot send the header, because the browser asks the backend first and gets no permission.
+Browsers block such requests from an HTTPS page to a plain HTTP address, but not to an HTTPS name, so the move to HTTPS would have opened this way.
+
+**Consequence:** an extension older than this protection is refused until Firefox updates it.
+
+**Consequence:** the header's value is no secret, so it replaces no login.

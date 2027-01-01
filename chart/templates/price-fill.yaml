@@ -24,6 +24,7 @@ spec:
                     headers: {
                       authorization: `Bearer ${process.env.API_TOKEN}`,
                       "content-type": "application/json",
+                      "x-csrf-token": "orpc",
                     },
                     body: "{}",
                   });
