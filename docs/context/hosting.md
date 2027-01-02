@@ -36,24 +36,27 @@ The Compose database on the maintainer's machine is test data, which a check may
 
 **Consequence:** resetting the Compose database loses the history that only it holds, from before the cluster started empty.
 
-## The chart has fixed names, one value and one Secret
+## The chart has fixed names, two values and one Secret
 
 **Id:** b502b030-c0d4-4e30-a029-2373ba15ae07
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** the coding agent's proposal, agreed in the home network's planning and confirmed by the maintainer with the plan on 2026-11-12
+**Source:** the coding agent's proposal, agreed in the home network's planning and confirmed by the maintainer with the plan on 2026-11-12; the planning of the sign-in, confirmed by the maintainer on 2027-01-01
 **See:** hosting.md#a-helm-chart-on-k3s-is-the-only-production-deployment — 4fade0dd-8483-47e6-9e4d-862672214e6a — as of 2026-11-12
+**See:** sign-in.md#passkeys-are-checked-against-a-fixed-address — fcfb5a67-7391-45dd-80c5-5dd7068c9123 — as of 2027-01-01
 
 The chart names its resources `backend`, `frontend`, `postgres` and `price-fill`, without the release name and without template helpers, so one release lives per namespace.
-It reads the existing Secret `finance-tracker` with `API_TOKEN`, `LOGO_DEV_SECRET_KEY` and `POSTGRES_PASSWORD` and never creates it, and its one value for a deployment is the optional `frontend.nodePort`.
+It reads the existing Secret `finance-tracker` with `API_TOKEN`, `LOGO_DEV_SECRET_KEY` and `POSTGRES_PASSWORD` and never creates it, and its values for a deployment are the required `origin` and the optional `frontend.nodePort`.
 It has no probes, resource limits, Ingress, Helm hooks, CRDs, `lookup` or random values.
 
-**Reason:** the nginx template's `http://backend:3000` then works in Compose and in the chart alike.
+**Reason:** the nginx configuration's `http://backend:3000` then works in Compose and in the chart alike.
 
-**Reason:** the home network is the chart's one consumer and sets at most the port; Argo CD renders with `helm template`, so a looked-up or random value would change on every render; the backend's migrate step retries until PostgreSQL answers, so probes would add nothing.
+**Reason:** the home network is the chart's one consumer and sets only its address and at most the port; Argo CD renders with `helm template`, so a looked-up or random value would change on every render; the backend's migrate step retries until PostgreSQL answers, so probes would add nothing.
 
 **Rejected alternative:** resource names prefixed with the release name through template helpers, Helm's convention, which needs the backend's name passed into the nginx configuration.
+
+**Consequence:** `helm lint --strict` passes without `origin`, while `helm template` fails, so a deployment that lacks it is caught where it is rendered and not by this repository's check.
 
 **Consequence:** `POSTGRES_PASSWORD` goes unescaped into the backend's database URL, so it must be URL-safe.
 
@@ -139,10 +142,11 @@ The chart always ships a NetworkPolicy that admits connections to PostgreSQL's p
 
 **Id:** 5de12c1a-cef7-49ba-8e78-8dc488c7f6b3
 **Type:** decision
-**Status:** active
+**Status:** superseded
 **Evidence:** confirmed
 **Source:** conversation with the maintainer, 2026-11-12
 **Revisit when:** the frontend's port becomes reachable from beyond the LAN and the home network's VPN
+**Superseded by:** 76ee4852-6242-4379-b010-b3ae989f526d
 
 The frontend's image serves its production build on the official nginx image, which proxies `/rpc` and `/logos` to the backend and adds `Authorization: Bearer` with `API_TOKEN` from its environment, through the image's template substitution.
 The frontend's code knows no token, and its dev server adds the token the same way during development.
@@ -317,10 +321,11 @@ The release pushes the chart to `oci://ghcr.io/lennartmoeller/charts`, next to t
 **Status:** active
 **Evidence:** confirmed
 **Source:** conversation with the maintainer, 2026-11-12
-**Revisit when:** the finance tracker is served over HTTPS
+**Verification:** corroborated — the cluster's address is HTTPS since 2027-01-01, while Compose, which the same build serves, stays plain HTTP
+**Revisit when:** the extension no longer has to reach a plain-HTTP address
 
 The popup's form "Connect to the backend" asks for the backend's address beside the API token, opens whenever loading fails as unreachable or unauthorized and from a settings button in the header, and requests the host permission for the address's origin when saved, through optional host permissions.
-The extension's pages drop Firefox's default `upgrade-insecure-requests` with an explicit content security policy, so a plain-HTTP LAN address stays HTTP in a release build.
+The extension's pages drop Firefox's default `upgrade-insecure-requests` with an explicit content security policy, so a plain-HTTP address stays HTTP in a release build.
 
 **Reason:** one signed build serves Compose and the cluster, the public repository holds no LAN address, and a changed address needs no release; an update could not grant a new host permission by itself anyway.
 
@@ -330,7 +335,7 @@ The extension's pages drop Firefox's default `upgrade-insecure-requests` with an
 
 **Rejected alternative:** the form on failure alone, which saves the button but changes the address only once the old one fails.
 
-**Consequence:** Mozilla's add-on policies ask for encryption "when transporting data remotely", and the plain-HTTP LAN address is the maintainer's choice, not the add-on's.
+**Consequence:** Mozilla's add-on policies ask for encryption "when transporting data remotely", which the cluster's address gives, while a plain-HTTP address is the user's choice, not the add-on's.
 
 ## Firefox updates the unlisted extension from the GitHub releases
 
@@ -500,14 +505,15 @@ The maintainer asked for no more pull requests for PostgreSQL majors; choosing t
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** a proposal from the home network's planning, decided by the maintainer on 2026-11-12; the same planning, decided by the maintainer on 2027-01-01
-**See:** hosting.md#the-chart-has-fixed-names-one-value-and-one-secret — b502b030-c0d4-4e30-a029-2373ba15ae07 — as of 2027-01-01
+**Source:** a proposal from the home network's planning, decided by the maintainer on 2026-11-12; the same planning, decided by the maintainer on 2027-01-01; the planning of the sign-in, 2027-01-01
+**See:** hosting.md#the-chart-has-fixed-names-two-values-and-one-secret — b502b030-c0d4-4e30-a029-2373ba15ae07 — as of 2027-01-01
+**See:** hosting.md#nginx-serves-the-frontend-and-forwards-each-callers-own-credentials — 76ee4852-6242-4379-b010-b3ae989f526d — as of 2027-01-01
 
 The frontend's Service is internal unless `frontend.nodePort` is set, and the backend's and PostgreSQL's are always internal.
 The home network puts its own Ingress with HTTPS and a name in front of the frontend's Service.
-The browser extension's address in the cluster is the frontend's origin, whose nginx forwards `/rpc` to the backend with its own token, and the daily price fill calls the backend inside the cluster.
+The browser extension's address in the cluster is the frontend's origin, whose nginx forwards `/rpc` with the extension's token to the backend, and the daily price fill calls the backend inside the cluster.
 
-**Reason:** the frontend's address grants full access without a token anyway, so a second way in to the backend with its token check adds an exposed port and a value but no protection.
+**Reason:** the frontend's address reaches the whole API already, so a second way in to the backend adds an exposed port and a value but nothing else.
 
 **Reason:** the port stays possible, so that a release does not close the address a deployment still uses.
 
@@ -515,24 +521,47 @@ The browser extension's address in the cluster is the frontend's origin, whose n
 
 **Rejected alternative:** an Ingress in the chart, whose name and certificate belong to the deployment.
 
-**Consequence:** in the cluster the extension's token goes unused; locally it still guards the backend's port 3000.
-
 ## The backend refuses calls without oRPC's CSRF header
 
 **Id:** 0a87e21c-523d-4d8d-a884-11319bdb7b95
 **Type:** decision
 **Status:** active
 **Evidence:** confirmed
-**Source:** a security review in the home network's planning, accepted by the maintainer on 2027-01-01; a test of oRPC 1.17.4 with a made-up handler, 2027-01-01
-**See:** hosting.md#nginx-serves-the-frontend-and-adds-the-api-token — 5de12c1a-cef7-49ba-8e78-8dc488c7f6b3 — as of 2027-01-01
+**Source:** a security review in the home network's planning, accepted by the maintainer on 2027-01-01; a test of oRPC 1.17.4 with a made-up handler, 2027-01-01; the planning of the sign-in, 2027-01-01
+**See:** hosting.md#nginx-serves-the-frontend-and-forwards-each-callers-own-credentials — 76ee4852-6242-4379-b010-b3ae989f526d — as of 2027-01-01
 **See:** hosting.md#only-the-frontend-is-reachable-from-outside-the-cluster-at-a-port-or-through-the-deployments-ingress — 7a3ac308-5791-481d-a83e-34540a1c58be — as of 2027-01-01
 
 oRPC's `SimpleCsrfProtectionHandlerPlugin` refuses every call without the header `X-CSRF-Token: orpc`, and its counterpart in the shared client sends it for the frontend and the extension.
 
-**Reason:** nginx adds the API token to every request, so without the header any website open in a browser on the LAN could send writes, although it could not read the answers.
-Another website cannot send the header, because the browser asks the backend first and gets no permission.
-Browsers block such requests from an HTTPS page to a plain HTTP address, but not to an HTTPS name, so the move to HTTPS would have opened this way.
+**Reason:** the browser adds the session's cookie to requests that another page starts, and the cookie's `SameSite=Strict` stops only other sites, while every application below the home network's domain counts as the same site.
+Another origin cannot send the header, because the browser asks the backend first and gets no permission.
 
 **Consequence:** an extension older than this protection is refused until Firefox updates it.
 
 **Consequence:** the header's value is no secret, so it replaces no login.
+
+## nginx serves the frontend and forwards each caller's own credentials
+
+**Id:** 76ee4852-6242-4379-b010-b3ae989f526d
+**Type:** decision
+**Status:** active
+**Evidence:** confirmed
+**Source:** conversation with the maintainer in the planning of the sign-in, 2027-01-01
+**See:** sign-in.md#the-finance-tracker-checks-the-sign-in-itself — 38c7c6fc-25a8-41cf-b18a-365814e5e00b — as of 2027-01-01
+**See:** sign-in.md#the-first-password-needs-the-api-token-and-a-forgotten-one-is-removed-in-the-database — b80d7472-ca00-4693-9180-97d470b8b501 — as of 2027-01-01
+
+The frontend's image serves its production build on the official nginx image, which proxies `/rpc` and `/logos` to the backend unchanged, as the dev server does during development.
+The page carries the session's cookie, and the browser extension and the price fill send the API token, which neither nginx nor the frontend's container knows.
+nginx forbids other pages to embed the frontend with `frame-ancestors 'none'`.
+
+**Reason:** the frontend signs its user in, and the page's logos, loaded as `<img>`, carry the cookie where they could carry no bearer header.
+
+**Reason:** the extension and the price fill sent the API token already, so neither changed.
+
+**Rejected alternative:** nginx adding the API token to every request, as until the sign-in, which gives all data to whoever reaches the frontend.
+
+**Rejected alternative:** the backend serving the frontend itself, which saves the image and nginx but adds hand-written static file serving to the backend.
+
+**Consequence:** the extension's popup needs the API token, which nginx replaced before whatever stood there.
+
+**Consequence:** a second image, and nginx's configuration as one more language.

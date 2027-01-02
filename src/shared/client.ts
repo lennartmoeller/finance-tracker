@@ -24,4 +24,7 @@ export const createApiClient = (url: string, token?: string): ApiClient =>
 export const isUnauthorized = (error: unknown) =>
   error instanceof ORPCError && error.code === "UNAUTHORIZED";
 
+export const isUninitialized = (error: unknown) =>
+  error instanceof ORPCError && error.code === "UNINITIALIZED";
+
 export const isUnreachable = (error: unknown) => error instanceof Unreachable;

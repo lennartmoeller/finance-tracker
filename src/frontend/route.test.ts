@@ -48,7 +48,7 @@ test("every screen comes back from its address", () => {
       show: "dismissed",
       brandSuggestion: "^WUCHERPFENNIG 29 SAGT DANKE//HANNOVER/DE$",
     },
-    { view: "settings" },
+    { view: "settings", tab: "security" },
   ];
   for (const route of routes) expect(parsed(href(route))).toEqual(route);
 });

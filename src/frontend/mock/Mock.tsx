@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { ORPCError } from "@orpc/client";
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from "@simplewebauthn/browser";
 import type {
   DismissedBrandSuggestion,
   Rule,
   RuleInput,
   Transaction,
 } from "@finance-tracker/shared/contract";
-import { App, type Api, type Data } from "../App.tsx";
+import { App, type Api, type Data, type PasskeyPrompts } from "../App.tsx";
 import {
   deutscheBankShares,
   fakeData,
@@ -64,6 +71,14 @@ const dataStates = {
       }),
   ],
   rejectedSave: ["Rejected save", () => Promise.resolve(data)],
+  uninitialized: ["Not initialized", () => Promise.resolve(data)],
+  rejectedToken: ["Rejected API token", () => Promise.resolve(data)],
+  signedOut: ["Signed out", () => Promise.resolve(data)],
+  wrongPassword: ["Wrong password", () => Promise.resolve(data)],
+  noPasskey: [
+    "No passkey",
+    () => Promise.resolve({ ...data, hasPasskey: false }),
+  ],
 } satisfies Record<string, [string, () => Promise<Data>]>;
 
 const nextId = (items: { id: number }[]) =>
@@ -107,7 +122,15 @@ const corrected = (
 
 function fakeBackend(state: keyof typeof dataStates) {
   let stored: Promise<Data> | undefined;
-  const load = () => (stored ??= dataStates[state][1]());
+  let initialized = state !== "uninitialized" && state !== "rejectedToken";
+  let signedIn =
+    initialized && state !== "signedOut" && state !== "wrongPassword";
+  const load = () =>
+    signedIn
+      ? (stored ??= dataStates[state][1]())
+      : Promise.reject(
+          new ORPCError(initialized ? "UNAUTHORIZED" : "UNINITIALIZED"),
+        );
   const store = async (
     change: (data: Data) => Partial<Data>,
     refusal = "invalid regular expression: parentheses () not balanced",
@@ -125,7 +148,55 @@ function fakeBackend(state: keyof typeof dataStates) {
   const accountRefusal = "This bank already has an account with this name.";
   // The fake data holds no raw transactions, so a file's rows count as stored once a sync of this session imported them.
   const synced = new Map<number, Set<string>>();
+  const passkeyPrompts: PasskeyPrompts = {
+    startAuthentication: () =>
+      state === "wrongPassword"
+        ? Promise.reject(new DOMException("", "NotAllowedError"))
+        : Promise.resolve({} as AuthenticationResponseJSON),
+    startRegistration: () => Promise.resolve({} as RegistrationResponseJSON),
+  };
   const api: Api = {
+    session: {
+      create: () => {
+        if (state === "wrongPassword")
+          return Promise.reject(
+            new ORPCError("FORBIDDEN", { message: "Wrong password." }),
+          );
+        signedIn = true;
+        return Promise.resolve();
+      },
+      requestPasskey: () =>
+        Promise.resolve({} as PublicKeyCredentialRequestOptionsJSON),
+      createByPasskey: () => {
+        signedIn = true;
+        return Promise.resolve();
+      },
+      remove: () => {
+        signedIn = false;
+        return Promise.resolve();
+      },
+    },
+    password: {
+      create: () => {
+        if (state === "rejectedToken")
+          return Promise.reject(
+            new ORPCError("UNAUTHORIZED", {
+              message: "The backend rejected the API token.",
+            }),
+          );
+        initialized = true;
+        return Promise.resolve();
+      },
+      check: () => store(() => ({}), "Wrong password."),
+      update: () => store(() => ({})),
+    },
+    passkey: {
+      exists: async () => (await load()).hasPasskey,
+      requestCreation: () =>
+        Promise.resolve({} as PublicKeyCredentialCreationOptionsJSON),
+      create: () => store(() => ({ hasPasskey: true })),
+      remove: () => store(() => ({ hasPasskey: false })),
+    },
     account: {
       list: async () => (await load()).accounts,
       create: async (input) => {
@@ -297,7 +368,7 @@ function fakeBackend(state: keyof typeof dataStates) {
       return { imported, skipped: rawTransactions.length - imported };
     },
   };
-  return { load, api };
+  return { load, api, apiWithToken: () => api, passkeyPrompts };
 }
 
 const themes = { "light dark": "Auto", light: "Light", dark: "Dark" };
@@ -336,7 +407,7 @@ function Choice<Key extends string>({
 export function Mock() {
   const [state, setState] = useState<keyof typeof dataStates>("normal");
   const [theme, setTheme] = useState<keyof typeof themes>("light dark");
-  const { load, api } = useMemo(() => fakeBackend(state), [state]);
+  const backend = useMemo(() => fakeBackend(state), [state]);
 
   useEffect(() => {
     document.documentElement.style.colorScheme = theme;
@@ -363,7 +434,7 @@ export function Mock() {
           onChange={setTheme}
         />
       </div>
-      <App load={load} api={api} />
+      <App {...backend} />
     </>
   );
 }

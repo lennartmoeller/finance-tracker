@@ -1,6 +1,13 @@
 import { oc } from "@orpc/contract";
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from "@simplewebauthn/browser";
 import { z } from "zod";
 import { decimal } from "./decimal.ts";
+import { minPasswordLength } from "./password.ts";
 
 const accountType = z.enum(["cash", "depot"]);
 
@@ -159,7 +166,31 @@ const settings = z.object({ transactionsStart: z.iso.date().nullable() });
 
 export type Settings = z.infer<typeof settings>;
 
+const newPassword = z.object({ password: z.string().min(minPasswordLength) });
+const currentPassword = z.object({ currentPassword: z.string() });
+
 export const contract = {
+  session: {
+    create: oc.input(z.object({ password: z.string() })),
+    requestPasskey: oc.output(
+      z.custom<PublicKeyCredentialRequestOptionsJSON>(),
+    ),
+    createByPasskey: oc.input(z.custom<AuthenticationResponseJSON>()),
+    remove: oc,
+  },
+  password: {
+    create: oc.input(newPassword),
+    check: oc.input(currentPassword),
+    update: oc.input(newPassword.extend(currentPassword.shape)),
+  },
+  passkey: {
+    exists: oc.output(z.boolean()),
+    requestCreation: oc
+      .input(currentPassword)
+      .output(z.custom<PublicKeyCredentialCreationOptionsJSON>()),
+    create: oc.input(z.custom<RegistrationResponseJSON>()),
+    remove: oc.input(currentPassword),
+  },
   account: {
     create: oc
       .input(account.pick({ name: true, bank: true, type: true, number: true }))

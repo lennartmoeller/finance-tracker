@@ -1,10 +1,22 @@
 # API
 
 The backend serves oRPC procedures under `/rpc`, which [`contract.ts`](../../src/shared/contract.ts) defines with their input and output schemas.
-It refuses every call without the header `X-CSRF-Token: orpc`, which the shared client and the price fill send and another website cannot, because nginx adds the API token to every request.
+Every procedure needs a session or the API token, as [Sign-in](./sign-in.md) shows, except the three that start a session.
+The backend refuses every call without the header `X-CSRF-Token: orpc`, which the shared client and the price fill send and another website cannot.
 
 | Procedure | Caller | Does |
 | --- | --- | --- |
+| `session.create` | Frontend, signed out | Signs the browser in with the password |
+| `session.requestPasskey` | Frontend, signed out | Returns a challenge for the passkey to sign |
+| `session.createByPasskey` | Frontend, signed out | Signs the browser in with the challenge the passkey signed |
+| `session.remove` | Frontend | Signs the browser out |
+| `password.create` | Frontend, with the API token entered on the setup screen | Sets the first password |
+| `password.check` | Frontend | Checks the current password, which opens the security settings |
+| `password.update` | Frontend | Changes the password, given the current one, and signs every other browser out |
+| `passkey.exists` | Frontend | Returns whether there is a passkey |
+| `passkey.requestCreation` | Frontend | Returns a challenge for a new passkey, given the current password |
+| `passkey.create` | Frontend | Stores the new passkey in place of any earlier one |
+| `passkey.remove` | Frontend | Removes the passkey, given the current password |
 | `account.create` | Browser extension, frontend | Creates an account from its name, bank, type and number |
 | `account.list` | Browser extension, frontend | Lists every account with its last sync, start balance and closed mark |
 | `account.update` | Browser extension, frontend | Changes an account's name, start balance and closed mark |
@@ -31,4 +43,4 @@ It refuses every call without the header `X-CSRF-Token: orpc`, which the shared 
 | `settings.get` | Frontend | Reads the installation's settings, none until first saved |
 | `settings.update` | Frontend | Saves the installation's settings |
 
-Beside the procedures, `GET /logos/<id>` serves a stored logo for a light background and `GET /logos/<id>/dark` for a dark one, as [Logos](./logos.md) shows.
+Beside the procedures and with the same access, `GET /logos/<id>` serves a stored logo for a light background and `GET /logos/<id>/dark` for a dark one, as [Logos](./logos.md) shows.

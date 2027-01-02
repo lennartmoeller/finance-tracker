@@ -1,3 +1,6 @@
+# The address users open, without a path; passkeys are bound to its host name.
+origin: null
+
 frontend:
   nodePort: null
 

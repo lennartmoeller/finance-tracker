@@ -959,5 +959,6 @@ export function fakeData(): Data {
       { counterpartyPattern: "^Hausverwaltung Beispiel GmbH$" },
     ],
     settings: { transactionsStart: null },
+    hasPasskey: true,
   });
 }

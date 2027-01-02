@@ -10,6 +10,8 @@ const transferShows = ["confirmed", "unconfirmed"] as const;
 
 const ruleTabs = ["brands", "categories", "brand-suggestions"] as const;
 
+const settingsTabs = ["general", "security"] as const;
+
 const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
   values.find((known) => known === value);
 
@@ -39,7 +41,7 @@ export type Route =
       show: "dismissed" | null;
       brandSuggestion: string | null;
     }
-  | { view: "settings" };
+  | { view: "settings"; tab: (typeof settingsTabs)[number] };
 
 export function parseRoute({ pathname, searchParams }: URL): Route {
   const [, view, item = ""] = pathname.split("/");
@@ -94,7 +96,7 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       };
     }
     case "settings":
-      return { view };
+      return { view, tab: oneOf(settingsTabs, item) ?? "general" };
     default:
       return { view: "overview" };
   }
@@ -135,7 +137,7 @@ export function href(route: Route): string {
       return `/rules/${route.tab}${query.size ? `?${query.toString()}` : ""}`;
     }
     case "settings":
-      return "/settings";
+      return `/settings/${route.tab}`;
   }
 }
 

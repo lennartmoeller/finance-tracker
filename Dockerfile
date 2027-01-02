@@ -19,4 +19,4 @@ RUN pnpm --filter @finance-tracker/frontend build
 
 FROM nginx:1.31.11-alpine AS frontend
 COPY --from=frontend-build /app/src/frontend/dist /usr/share/nginx/html
-COPY src/frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY src/frontend/nginx.conf /etc/nginx/conf.d/default.conf

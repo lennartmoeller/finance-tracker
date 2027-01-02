@@ -36,6 +36,8 @@ spec:
                   key: POSTGRES_PASSWORD
             - name: DATABASE_URL
               value: postgres://postgres:$(POSTGRES_PASSWORD)@postgres:5432/postgres
+            - name: ORIGIN
+              value: {{ required "Set origin to the address users open, such as https://finance.example.com." .Values.origin }}
       containers:
         - name: backend
           image: *image

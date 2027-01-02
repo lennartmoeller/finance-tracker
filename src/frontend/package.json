@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@finance-tracker/shared": "workspace:*",
+    "@simplewebauthn/browser": "14.2.0",
     "@tanstack/react-virtual": "3.15.5",
     "lucide-react": "1.97.0",
     "prismjs": "1.30.0",
@@ -17,6 +18,7 @@
     "recharts": "3.11.3"
   },
   "devDependencies": {
+    "@orpc/client": "1.17.4",
     "@types/prismjs": "1.26.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

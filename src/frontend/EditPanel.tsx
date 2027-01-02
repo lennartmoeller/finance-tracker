@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Trash } from "lucide-react";
-import { errorMessage } from "@finance-tracker/shared/error-message";
+import { useAction } from "./action.ts";
 import { Panel } from "./Panel.tsx";
 
 export type Removal = {
@@ -31,20 +31,13 @@ export function EditPanel({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, setError, run } = useAction();
 
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError("");
-    try {
+  const runAndClose = (action: () => Promise<unknown>) =>
+    run(async () => {
       await action();
       onClose();
-    } catch (failure) {
-      setError(errorMessage(failure));
-      setBusy(false);
-    }
-  }
+    });
 
   return (
     <Panel
@@ -64,7 +57,7 @@ export function EditPanel({
         className="edit-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (onSave) void run(onSave);
+          if (onSave) void runAndClose(onSave);
         }}
       >
         {children}
@@ -112,7 +105,7 @@ export function EditPanel({
                   (removal.confirmation !== undefined &&
                     typed.trim() !== removal.confirmation)
                 }
-                onClick={() => void run(removal.remove)}
+                onClick={() => void runAndClose(removal.remove)}
               >
                 Delete
               </button>

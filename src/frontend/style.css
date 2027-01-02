@@ -111,18 +111,21 @@ a {
   padding: 0 8px;
 }
 
-.nav a {
+.nav :is(a, button) {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 32px;
   padding: 0 10px;
+  border: 0;
   border-radius: 8px;
+  background: none;
   color: var(--muted);
   font-weight: 500;
+  cursor: pointer;
 }
 
-.nav a:hover {
+.nav :is(a, button):hover {
   background: var(--hover);
   color: var(--text);
 }
@@ -130,6 +133,10 @@ a {
 .nav a[aria-current="page"] {
   background: var(--selected);
   color: var(--text);
+}
+
+.nav .edit-error {
+  padding: 0 10px;
 }
 
 .settings-nav {
