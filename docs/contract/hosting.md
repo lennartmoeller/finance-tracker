@@ -1,8 +1,9 @@
 # Hosting
 
-The backend answers only requests that carry `API_TOKEN` as bearer token.
-The frontend's nginx adds it to every request it forwards to the backend, so whoever reaches the frontend's port reads and changes all data.
-The browser extension sends its requests to the address entered in its popup: the frontend's origin, whose nginx replaces the extension's token with its own, or the backend's port with the token entered there.
+The backend answers only requests that carry a session's cookie or `API_TOKEN` as bearer token, except for the procedures that [sign the user in](./sign-in.md).
+The frontend's nginx forwards both unchanged.
+The browser extension sends its requests, with the API token entered in its popup, to the address entered there: the frontend's origin or the backend's port.
+`ORIGIN` tells the backend the address users open, which passkeys are checked against.
 
 ## Docker Compose on the user's machine, for tests
 
@@ -20,12 +21,12 @@ flowchart LR
   end
   migrate -- "pgschema brings the database to schema.sql,<br/>planning in the database pgschema_plan" --> postgres
   page -- "the build's files,<br/>index.html for every other path" --> frontend
-  extension -- "/rpc" --> frontend
-  frontend -- "/rpc and /logos,<br/>adds API_TOKEN from .env" --> backend
+  extension -- "/rpc with API_TOKEN" --> frontend
+  frontend -- "/rpc and /logos" --> backend
   backend --> postgres
 ```
 
-During development, the frontend's dev server takes nginx's place and adds the token the same way.
+During development, the frontend's dev server takes nginx's place, and `ORIGIN` names its address.
 
 ## The K3s cluster of the home network, in production
 
@@ -46,15 +47,16 @@ flowchart LR
     cron["CronJob price-fill,<br/>daily at 01:00 Europe/Berlin"]
   end
   page -- "the deployment's Ingress, or node address<br/>and NodePort, the build's files,<br/>index.html for every other path" --> frontend
-  extension -- "/rpc at the same address" --> frontend
-  frontend -- "/rpc and /logos, adds API_TOKEN" --> backend
+  extension -- "/rpc with API_TOKEN at the same address" --> frontend
+  frontend -- "/rpc and /logos" --> backend
   migrate -- "pgschema brings the database to schema.sql,<br/>before the backend starts" --> postgres
   backend --> postgres
   cron -- "price.fill with API_TOKEN" --> backend
-  secret -.-> frontend & backendpod & postgres & cron
+  secret -.-> backendpod & postgres & cron
 ```
 
-The chart [`chart/`](../../chart/) deploys one release per namespace under fixed resource names, with `frontend.nodePort` as the one value a deployment can set, without which the frontend's Service is internal and the deployment brings its own Ingress to it.
+The chart [`chart/`](../../chart/) deploys one release per namespace under fixed resource names.
+A deployment must set `origin`, the address users open, and can set `frontend.nodePort`, without which the frontend's Service is internal and the deployment brings its own Ingress to it.
 It reads the Secret `finance-tracker`, which the deployment provides; the backend's database URL holds `POSTGRES_PASSWORD` unescaped, so it must be URL-safe.
 A NetworkPolicy admits connections to PostgreSQL only from the backend's pod, so the frontend's Service is the one way into the release from outside the cluster.
 

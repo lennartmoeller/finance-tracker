@@ -1,15 +1,9 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 
-export default defineConfig(({ mode }) => {
-  const backend = {
-    target: "http://127.0.0.1:3000",
-    headers: {
-      authorization: `Bearer ${loadEnv(mode, "../..", "").API_TOKEN ?? ""}`,
-    },
-  };
-  return {
-    plugins: [react()],
-    server: { proxy: { "/rpc": backend, "/logos": backend } },
-  };
+const backend = "http://127.0.0.1:3000";
+
+export default defineConfig({
+  plugins: [react()],
+  server: { proxy: { "/rpc": backend, "/logos": backend } },
 });

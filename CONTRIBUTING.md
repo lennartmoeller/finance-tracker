@@ -14,10 +14,12 @@ Run `pnpm install`, install a container runtime with Compose, such as Docker Des
 docker compose up -d --build
 
 # Fill the prices of the securities held up to yesterday
-curl -X POST http://localhost:8080/rpc/price/fill -H 'Content-Type: application/json' -H 'X-CSRF-Token: orpc' -d '{}'
+(. ./.env && curl -X POST http://localhost:8080/rpc/price/fill -H "Authorization: Bearer $API_TOKEN" -H 'Content-Type: application/json' -H 'X-CSRF-Token: orpc' -d '{}')
 ```
 
-Install the browser extension from the XPI file of the [latest release](https://github.com/lennartmoeller/finance-tracker/releases/latest) with "Install Add-on From File" in `about:addons`, and connect its popup to `http://localhost:8080`, whose frontend adds the API token itself.
+Open `http://localhost:8080`, set a password with the `API_TOKEN` from `.env`, and sign in with it.
+
+Install the browser extension from the XPI file of the [latest release](https://github.com/lennartmoeller/finance-tracker/releases/latest) with "Install Add-on From File" in `about:addons`, and connect its popup to `http://localhost:8080` with the same `API_TOKEN`.
 
 ### For development
 
@@ -57,6 +59,17 @@ Before the backend starts, the migrate step plans the difference with pgschema a
    3. With Compose, repeat step 2, whose plan no longer holds the change; in the cluster, the backend's init container retries by itself and starts the backend once the plan passes.
 4. If the migrate step fails on `VALIDATE CONSTRAINT`, existing rows violate the new check, which stays `NOT VALID` until the next start after the rows or `schema.sql` are fixed.
 5. After a change by hand, check that `pg_dump --schema-only` of the database equals that of a scratch database built with `psql -f schema.sql`, the only check that sees NOT NULL constraint names, timestamp modifiers and commas in trigger arguments.
+
+## Reset a forgotten password
+
+Remove the password and every session from the database, with Compose or in the cluster:
+
+```sh
+docker compose exec postgres psql --username postgres --command 'truncate password, sessions' postgres
+kubectl exec --namespace finance-tracker postgres-0 -- psql --username postgres --command 'truncate password, sessions' postgres
+```
+
+The frontend then asks for the `API_TOKEN` and a new password, as at the first start.
 
 ## Check
 

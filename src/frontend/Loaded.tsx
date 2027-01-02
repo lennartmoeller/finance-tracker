@@ -15,10 +15,12 @@ export const SkeletonRows = ({ count }: { count: number }) =>
 export function Loaded({
   loading: { data, error },
   skeleton,
+  withoutAccounts = false,
   children,
 }: {
   loading: Loading;
   skeleton: ReactNode;
+  withoutAccounts?: boolean;
   children: (data: Data) => ReactNode;
 }) {
   if (error)
@@ -29,7 +31,7 @@ export function Loaded({
       </div>
     );
   if (!data) return skeleton;
-  if (!data.accounts.length)
+  if (!data.accounts.length && !withoutAccounts)
     return (
       <Intro
         icon={<Wallet />}

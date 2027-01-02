@@ -23,6 +23,7 @@ const messages: Record<string, string> = {
   categories_parent_id_name_key:
     "Another category with the same parent has this name.",
   categories_name_filled: "Name the category.",
+  password_pkey: "A password is already set.",
   rules_condition_given: "Give each rule at least one condition.",
   transfer_corrections_partner_other:
     "A transaction can't be its own transfer partner.",

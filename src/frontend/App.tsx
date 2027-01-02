@@ -9,7 +9,12 @@ import {
   Sheet,
   type LucideIcon,
 } from "lucide-react";
-import type { ApiClient } from "@finance-tracker/shared/client";
+import type * as browserPasskeys from "@simplewebauthn/browser";
+import {
+  isUnauthorized,
+  isUninitialized,
+  type ApiClient,
+} from "@finance-tracker/shared/client";
 import { errorMessage } from "@finance-tracker/shared/error-message";
 import type {
   Account,
@@ -27,6 +32,9 @@ import { href, useRoute, type Route } from "./route.ts";
 import { Rules } from "./rules/Rules.tsx";
 import { Securities } from "./securities/Securities.tsx";
 import { Settings } from "./settings/Settings.tsx";
+import { SignOut } from "./SignOut.tsx";
+import { Initialize } from "./sign-in/Initialize.tsx";
+import { SignIn } from "./sign-in/SignIn.tsx";
 import { Transactions } from "./transactions/Transactions.tsx";
 
 export type Data = {
@@ -37,6 +45,7 @@ export type Data = {
   categories: Category[];
   dismissedBrandSuggestions: DismissedBrandSuggestion[];
   settings: InstallationSettings;
+  hasPasskey: boolean;
 };
 
 export type Api = Pick<
@@ -45,6 +54,9 @@ export type Api = Pick<
   | "brand"
   | "category"
   | "dismissedBrandSuggestion"
+  | "passkey"
+  | "password"
+  | "session"
   | "settings"
   | "sync"
   | "transaction"
@@ -53,7 +65,18 @@ export type Api = Pick<
 
 export type Change = <T>(call: (api: Api) => Promise<T>) => Promise<T>;
 
-export type Loading = { data: Data | undefined; error: string };
+export type PasskeyPrompts = Pick<
+  typeof browserPasskeys,
+  "startAuthentication" | "startRegistration"
+>;
+
+export type ApiWithToken = (token: string) => Pick<Api, "password">;
+
+export type Loading = {
+  data: Data | undefined;
+  error: string;
+  gate: "initialize" | "sign-in" | null;
+};
 
 type View = { route: Route; name: string; Icon: LucideIcon };
 
@@ -93,7 +116,7 @@ const views: View[] = [
 ];
 
 const settingsView: View = {
-  route: { view: "settings" },
+  route: { view: "settings", tab: "general" },
   name: "Settings",
   Icon: SettingsIcon,
 };
@@ -101,28 +124,46 @@ const settingsView: View = {
 const byBankAndName = (a: Account, b: Account) =>
   a.bank.localeCompare(b.bank) || a.name.localeCompare(b.name);
 
-const sorted = (data: Data) => ({
+const pending: Loading = { data: undefined, error: "", gate: null };
+
+const loaded = (data: Data): Loading => ({
+  ...pending,
   data: { ...data, accounts: data.accounts.toSorted(byBankAndName) },
-  error: "",
 });
 
-export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
-  const [loading, setLoading] = useState<Loading>({
-    data: undefined,
-    error: "",
-  });
+const failed = (failure: unknown): Loading => ({
+  data: undefined,
+  error: errorMessage(failure),
+  gate: isUninitialized(failure)
+    ? "initialize"
+    : isUnauthorized(failure)
+      ? "sign-in"
+      : null,
+});
+
+export function App({
+  load,
+  api,
+  apiWithToken,
+  passkeyPrompts,
+}: {
+  load: () => Promise<Data>;
+  api: Api;
+  apiWithToken: ApiWithToken;
+  passkeyPrompts: PasskeyPrompts;
+}) {
+  const [loading, setLoading] = useState(pending);
   const route = useRoute();
 
   useEffect(() => {
     let current = true;
-    setLoading({ data: undefined, error: "" });
+    setLoading(pending);
     load().then(
       (data) => {
-        if (current) setLoading(sorted(data));
+        if (current) setLoading(loaded(data));
       },
       (failure: unknown) => {
-        if (current)
-          setLoading({ data: undefined, error: errorMessage(failure) });
+        if (current) setLoading(failed(failure));
       },
     );
     return () => {
@@ -131,10 +172,26 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
   }, [load]);
 
   const change: Change = async (call) => {
-    const result = await call(api);
-    setLoading(sorted(await load()));
-    return result;
+    try {
+      const result = await call(api);
+      setLoading(loaded(await load()));
+      return result;
+    } catch (failure) {
+      const refused = failed(failure);
+      if (refused.gate) setLoading(refused);
+      throw failure;
+    }
   };
+
+  if (loading.gate === "initialize")
+    return (
+      <Initialize
+        apiWithToken={apiWithToken}
+        onInitialized={() => change(() => Promise.resolve())}
+      />
+    );
+  if (loading.gate === "sign-in")
+    return <SignIn passkeyPrompts={passkeyPrompts} onChange={change} />;
 
   const link = ({ route: target, name, Icon }: View) => (
     <a
@@ -152,7 +209,10 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
       <aside className="sidebar">
         <div className="app-title">Finance Tracker</div>
         <nav className="nav">{views.map(link)}</nav>
-        <nav className="nav settings-nav">{link(settingsView)}</nav>
+        <nav className="nav settings-nav">
+          {link(settingsView)}
+          <SignOut onChange={change} />
+        </nav>
       </aside>
       <main className="main">
         {route.view === "overview" ? (
@@ -168,7 +228,12 @@ export function App({ load, api }: { load: () => Promise<Data>; api: Api }) {
         ) : route.view === "cash-flow" ? (
           <CashFlow loading={loading} selection={route.selection} />
         ) : route.view === "settings" ? (
-          <Settings loading={loading} onChange={change} />
+          <Settings
+            loading={loading}
+            route={route}
+            passkeyPrompts={passkeyPrompts}
+            onChange={change}
+          />
         ) : route.view === "rules" ? (
           <Rules
             key={route.tab}

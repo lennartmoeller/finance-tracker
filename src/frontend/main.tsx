@@ -1,6 +1,10 @@
 import "./style.css";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import {
+  startAuthentication,
+  startRegistration,
+} from "@simplewebauthn/browser";
 import { createApiClient } from "@finance-tracker/shared/client";
 import { App } from "./App.tsx";
 
@@ -19,7 +23,9 @@ if (import.meta.env.MODE === "mock")
     render(<Mock />);
   });
 else {
-  const api = createApiClient(`${location.origin}/rpc`);
+  const apiWithToken = (token?: string) =>
+    createApiClient(`${location.origin}/rpc`, token);
+  const api = apiWithToken();
   const load = async () => {
     const [
       accounts,
@@ -29,6 +35,7 @@ else {
       categories,
       dismissedBrandSuggestions,
       settings,
+      hasPasskey,
     ] = await Promise.all([
       api.account.list(),
       api.transaction.list(),
@@ -37,6 +44,7 @@ else {
       api.category.list(),
       api.dismissedBrandSuggestion.list(),
       api.settings.get(),
+      api.passkey.exists(),
     ]);
     return {
       accounts,
@@ -46,7 +54,15 @@ else {
       categories,
       dismissedBrandSuggestions,
       settings,
+      hasPasskey,
     };
   };
-  render(<App load={load} api={api} />);
+  render(
+    <App
+      load={load}
+      api={api}
+      apiWithToken={apiWithToken}
+      passkeyPrompts={{ startAuthentication, startRegistration }}
+    />,
+  );
 }

@@ -25,6 +25,25 @@ create table settings (
   constraint settings_one_row check (id)
 );
 
+create table password (
+  id boolean primary key default true,
+  salt bytea not null,
+  hash bytea not null,
+  constraint password_one_row check (id)
+);
+
+create table passkey (
+  id boolean primary key default true,
+  credential_id text not null,
+  public_key bytea not null,
+  constraint passkey_one_row check (id)
+);
+
+create table sessions (
+  token_hash bytea primary key,
+  last_used_at timestamptz not null default now()
+);
+
 create table transactions (
   id integer primary key generated always as identity,
   account_id integer not null references accounts on delete cascade,

@@ -14,12 +14,6 @@ spec:
       containers:
         - name: frontend
           image: ghcr.io/lennartmoeller/finance-tracker-frontend:{{ .Chart.AppVersion }}
-          env:
-            - name: API_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: finance-tracker
-                  key: API_TOKEN
 ---
 apiVersion: v1
 kind: Service

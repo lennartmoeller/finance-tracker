@@ -42,7 +42,7 @@ Code that two or more packages or banks use lives in `src/shared/`: the bank fol
 
 **Consequence:** knip does not follow the extension's `import.meta.glob`, so its configuration exempts the adapters' exports.
 
-## The chart sits at the root, the nginx template beside the frontend
+## The chart sits at the root, the nginx configuration beside the frontend
 
 **Id:** c79b7cd5-5638-4e5c-a76e-71d22d1be470
 **Type:** decision
@@ -51,10 +51,10 @@ Code that two or more packages or banks use lives in `src/shared/`: the bank fol
 **Source:** conversation with the maintainer, 2026-11-12
 **See:** layout.md#all-implementation-lives-in-src-one-folder-per-package — 8841fb4c-d06f-4177-9783-d323cfe6fbe0 — as of 2026-11-12
 
-The Helm chart lives in `chart/` at the repository root, beside `Dockerfile` and `compose.yaml`, as deployment configuration, and the nginx template lives in `src/frontend/` beside `vite.config.ts`, as the production counterpart of the dev server's proxy.
+The Helm chart lives in `chart/` at the repository root, beside `Dockerfile` and `compose.yaml`, as deployment configuration, and the nginx configuration lives in `src/frontend/` beside `vite.config.ts`, as the production counterpart of the dev server's proxy.
 
-**Reason:** the root holds configuration and `src/` one folder per workspace package, and the nginx template belongs to the frontend it serves.
+**Reason:** the root holds configuration and `src/` one folder per workspace package, and the nginx configuration belongs to the frontend it serves.
 
-**Rejected alternative:** the nginx template at the root too, which separates it from the frontend.
+**Rejected alternative:** the nginx configuration at the root too, which separates it from the frontend.
 
-**Rejected alternative:** a `deploy/` folder for the chart and the nginx template, which still leaves `Dockerfile` and `compose.yaml` outside it.
+**Rejected alternative:** a `deploy/` folder for the chart and the nginx configuration, which still leaves `Dockerfile` and `compose.yaml` outside it.

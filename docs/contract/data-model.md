@@ -117,6 +117,20 @@ erDiagram
     boolean id PK "true: the installation's one row"
     date transactions_start "optional: the day the frontend's lists, rule counts and charts begin"
   }
+  password {
+    boolean id PK "true: the one password, no row before the setup"
+    bytea salt
+    bytea hash "Argon2id"
+  }
+  passkey {
+    boolean id PK "true: the one passkey, no row without one"
+    text credential_id
+    bytea public_key
+  }
+  sessions {
+    bytea token_hash PK "SHA-256 of the cookie's token"
+    timestamptz last_used_at "ends the session after 30 days"
+  }
 ```
 
 Every column is required unless the diagram marks it optional.
